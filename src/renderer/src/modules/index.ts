@@ -1,0 +1,14 @@
+import type { ComponentType, ReactElement } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { musicModule } from './music'
+
+export interface HubModule {
+  path: string
+  name: string
+  /** Carga los datos del módulo y muestra la página activa con <Outlet />. */
+  Layout: ComponentType
+  pages: { path: string; name: string; icon: LucideIcon; element: ReactElement }[]
+}
+
+/** Para añadir un módulo al hub, regístralo aquí: el menú y las rutas salen de esta lista. */
+export const modules: HubModule[] = [musicModule]

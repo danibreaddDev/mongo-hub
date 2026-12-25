@@ -1,0 +1,12 @@
+appId: dev.danibreadd.mongohub
+productName: Mongo Hub
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
