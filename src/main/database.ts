@@ -37,7 +37,14 @@ const MIGRATIONS = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+  `,
   `
+  ALTER TABLE music_albums RENAME COLUMN purchase_date TO acquired_date;
+  ALTER TABLE music_albums DROP COLUMN condition;
+  ALTER TABLE music_albums DROP COLUMN price;
+  ALTER TABLE music_albums ADD COLUMN songs TEXT NOT NULL DEFAULT '[]';
+  `,
+  `ALTER TABLE music_albums DROP COLUMN label`
 ]
 
 export function openDatabase(path: string): DatabaseSync {

@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router'
 import { modules } from './modules'
+import { AccountFooter } from './session/Session'
 
 export function App() {
   return (
@@ -22,6 +23,7 @@ export function App() {
               </ul>
             </section>
           ))}
+          <AccountFooter />
         </nav>
         <main>
           <Routes>

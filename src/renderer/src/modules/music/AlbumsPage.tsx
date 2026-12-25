@@ -32,7 +32,15 @@ export function AlbumsPage({ title, noun, format }: AlbumsPageProps) {
 
   const owned = format ? albums.filter((album) => album.format === format) : albums
   const visible = owned
-    .filter((album) => matches(query, [album.title, album.artist, album.genre, album.label, album.year]))
+    .filter((album) =>
+      matches(query, [
+        album.title,
+        album.artist,
+        album.genre,
+        album.year,
+        ...album.songs.map((song) => song.title)
+      ])
+    )
     .sort(SORTS[sort].compare)
 
   return (
@@ -57,7 +65,7 @@ export function AlbumsPage({ title, noun, format }: AlbumsPageProps) {
             <input
               type="search"
               aria-label="Buscar discos"
-              placeholder="Título, artista, género, sello o año"
+              placeholder="Título, artista, canción, género o año"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />

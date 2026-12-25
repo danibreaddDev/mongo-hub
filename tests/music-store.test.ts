@@ -16,13 +16,19 @@ const album = albumSchema.parse({
   artist: 'John Coltrane',
   format: 'vinyl',
   year: '1958',
-  price: '24,90',
-  purchaseDate: '2026-03-14',
+  acquiredDate: '2026-03-14',
+  songs: '[{"title":" Moment\'s Notice ","rating":5},{"title":"Locomotion","rating":null}]',
   genre: ''
 })
 
 test('el formulario se convierte en datos limpios', () => {
-  expect(album).toMatchObject({ title: 'Blue Train', year: 1958, price: 24.9, genre: null })
+  expect(album).toMatchObject({ title: 'Blue Train', year: 1958, genre: null })
+  expect(album.songs).toEqual([
+    { title: "Moment's Notice", rating: 5 },
+    { title: 'Locomotion', rating: null }
+  ])
+  const event = { name: 'A', type: 'concert', date: '2026-01-01', price: '24,90' }
+  expect(eventSchema.parse(event).price).toBe(24.9)
 })
 
 test('rechaza datos no válidos', () => {
@@ -33,6 +39,7 @@ test('rechaza datos no válidos', () => {
     { format: 'dvd' },
     { year: 'abc' },
     { rating: '6' },
+    { songs: [{ title: 'Una', rating: 6 }] },
     { coverUrl: 'javascript:alert(1)' }
   ]) {
     expect(albumSchema.safeParse({ ...valid, ...wrong }).success).toBe(false)
@@ -44,13 +51,19 @@ test('rechaza datos no válidos', () => {
 test('crea, edita y elimina discos', async () => {
   const db = openDatabase(':memory:')
   cleanups.push(() => db.close())
-  const store = createSqliteStore(db, 'music_albums', albumSchema)
+  const store = createSqliteStore(db, 'music_albums', albumSchema, ['songs'])
 
   const created = await store.create(album)
   expect(created).toMatchObject(album)
 
-  const updated = await store.update(created.id, { ...album, rating: 5 })
-  expect(updated).toMatchObject({ id: created.id, rating: 5, createdAt: created.createdAt })
+  const songs = album.songs.toReversed()
+  const updated = await store.update(created.id, { ...album, rating: 5, songs })
+  expect(updated).toMatchObject({
+    id: created.id,
+    rating: 5,
+    songs,
+    createdAt: created.createdAt
+  })
 
   await store.remove(created.id)
   expect(await store.list()).toEqual([])

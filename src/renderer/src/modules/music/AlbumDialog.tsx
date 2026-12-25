@@ -1,8 +1,10 @@
 import { albumSchema, FORMAT_LABELS, type Album, type Format } from '@shared/music'
 import { EntityDialog } from '../../components/EntityDialog'
 import { NotesField, RatingField, SelectField, TextField } from '../../components/Field'
+import { CoverField } from './CoverField'
 import { useMusic } from './MusicLayout'
 import { musicRepository } from './repository'
+import { SongsField } from './SongsField'
 
 interface AlbumDialogProps {
   album?: Album
@@ -45,38 +47,16 @@ export function AlbumDialog({ album, defaultFormat = 'vinyl', onClose }: AlbumDi
           />
           <TextField label="Año" name="year" inputMode="numeric" value={album?.year} errors={errors} />
           <TextField label="Género" name="genre" value={album?.genre} errors={errors} />
-          <TextField label="Sello" name="label" value={album?.label} errors={errors} />
-          <TextField
-            label="Estado"
-            name="condition"
-            placeholder="Nuevo, VG+, con marcas…"
-            value={album?.condition}
-            errors={errors}
-          />
           <RatingField label="Valoración" name="rating" value={album?.rating} errors={errors} />
           <TextField
-            label="Fecha de compra"
-            name="purchaseDate"
+            label="Fecha de adquisición"
+            name="acquiredDate"
             type="date"
-            value={album?.purchaseDate}
+            value={album?.acquiredDate}
             errors={errors}
           />
-          <TextField
-            label="Precio (€)"
-            name="price"
-            inputMode="decimal"
-            value={album?.price?.toString().replace('.', ',')}
-            errors={errors}
-          />
-          <TextField
-            label="Dirección de la portada"
-            name="coverUrl"
-            type="url"
-            placeholder="https://…"
-            value={album?.coverUrl}
-            errors={errors}
-            wide
-          />
+          <SongsField value={album?.songs ?? []} error={errors.songs} />
+          <CoverField value={album?.coverUrl} error={errors.coverUrl} />
           <NotesField label="Notas" name="notes" value={album?.notes} errors={errors} wide />
         </>
       )}
