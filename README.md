@@ -9,8 +9,27 @@ Hecha con Electron, React y TypeScript.
 - **Top de canciones:** en cada disco, canciones ordenadas y con valoración.
 - **Portadas:** se buscan en [MusicBrainz](https://musicbrainz.org) o se pega una dirección.
 - **Vinilos** y **CDs:** la misma colección, filtrada por formato.
-- **Eventos:** conciertos, festivales y sesiones a los que he ido, agrupados por año.
+- **Eventos:** conciertos, festivales y sesiones, separados en próximos y completados según
+  su fecha. Los festivales pueden durar
+  varios días. Los completados se agrupan por año.
+  Cada uno tiene su página con fotos y vídeos.
 - **Resumen:** totales y lo último añadido.
+
+### Fotos y vídeos de los eventos
+
+- **En la nube:** se suben desde la página del evento y necesitan Supabase. Antes se comprimen: las
+  fotos (también HEIC) a WebP (2048 px como máximo) y los vídeos a MP4 (720p, unos 6 minutos como máximo). Los
+  originales no se tocan.
+- **En este PC:** se muestran los de `D:/fotos/eventos/nombre_del_evento`, incluidas sus subcarpetas.
+  Da igual usar mayúsculas, tildes, espacios o guiones. Para separar ediciones de un mismo evento,
+  añade el año: `mad_cool_2026`. Para usar otra carpeta, define `MONGO_HUB_EVENTS_DIR`.
+
+- **Desde el móvil:** al conectarlo por USB (desbloqueado y en modo «Transferir archivos»), la página
+  del evento muestra un botón para ver sus fotos y vídeos, elegirlos y copiarlos a la carpeta del
+  evento. Muestra los de las fechas del evento, y se pueden reproducir sin copiarlos. Nunca se borra nada del móvil ni se sobrescribe un archivo. Solo en Windows.
+
+Para probarlo sin móvil, define `MONGO_HUB_PHONE_DIR` con una carpeta que tenga dentro
+`Almacenamiento/DCIM/Camera`.
 
 ## Puesta en marcha
 

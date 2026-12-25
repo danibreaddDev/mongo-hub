@@ -34,6 +34,15 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     insert into auth.users values ('${ANA}'), ('${LUIS}');
+    create schema storage;
+    grant usage on schema storage to anon, authenticated;
+    create table storage.buckets (id text primary key, name text, public boolean,
+      file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (bucket_id text references storage.buckets, name text);
+    alter table storage.objects enable row level security;
+    grant all on storage.objects to anon, authenticated;
+    create function storage.foldername(name text) returns text[] language sql immutable
+      as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
   `)
   const dir = resolve(import.meta.dirname, '../supabase/migrations')
   for (const file of readdirSync(dir).sort()) await db.exec(readFileSync(join(dir, file), 'utf8'))
@@ -92,4 +101,18 @@ test('las canciones conservan su orden', async () => {
                   values ('Con top', 'X', 'cd', $1) returning songs`
   expect((await as(ANA, insert, [JSON.stringify(songs)])).rows).toEqual([{ songs }])
   await expect(as(ANA, insert, ['{}'])).rejects.toThrow('check constraint')
+})
+
+test('cada usuario solo accede a sus fotos y vídeos', async () => {
+  const insert = 'insert into storage.objects (bucket_id, name) values ($1, $2)'
+  await as(ANA, insert, ['event-media', `${ANA}/evento/foto.webp`])
+  for (const user of [LUIS, null]) {
+    await expect(as(user, insert, ['event-media', `${ANA}/evento/otra.webp`])).rejects.toThrow(
+      'row-level security'
+    )
+    expect((await as(user, 'select * from storage.objects')).rows).toHaveLength(0)
+  }
+  expect((await as(ANA, 'select * from storage.objects')).rows).toHaveLength(1)
+  const { rows } = await db.query('select public from storage.buckets')
+  expect(rows).toEqual([{ public: false }])
 })

@@ -1,4 +1,5 @@
-import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router'
+import { HashRouter, Navigate, Route, Routes } from 'react-router'
+import { ModuleNav } from './components/ModuleNav'
 import { modules } from './modules'
 import { AccountFooter } from './session/Session'
 
@@ -9,19 +10,7 @@ export function App() {
         <nav className="sidebar" aria-label="Módulos">
           <p className="brand">Mongo Hub</p>
           {modules.map((module) => (
-            <section key={module.path} aria-labelledby={`nav-${module.path}`}>
-              <h2 id={`nav-${module.path}`}>{module.name}</h2>
-              <ul>
-                {module.pages.map((page) => (
-                  <li key={page.path}>
-                    <NavLink to={`/${module.path}/${page.path}`} end>
-                      <page.icon size={18} aria-hidden />
-                      {page.name}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <ModuleNav key={module.path} module={module} />
           ))}
           <AccountFooter />
         </nav>
@@ -29,7 +18,7 @@ export function App() {
           <Routes>
             {modules.map((module) => (
               <Route key={module.path} path={module.path} element={<module.Layout />}>
-                {module.pages.map((page) => (
+                {[...module.pages, ...(module.details ?? [])].map((page) => (
                   <Route key={page.path} path={page.path} element={page.element} />
                 ))}
               </Route>

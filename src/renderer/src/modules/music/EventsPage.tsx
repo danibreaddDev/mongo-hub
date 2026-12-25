@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import type { MusicEvent } from '@shared/music'
+import { splitEvents } from '@shared/event-dates'
 import { EventDialog } from './EventDialog'
 import { EventRow } from './EventRow'
 import { useMusic } from './MusicLayout'
@@ -9,12 +9,13 @@ import { matches } from './search'
 export function EventsPage() {
   const { events } = useMusic()
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState<MusicEvent | 'new' | null>(null)
+  const [adding, setAdding] = useState(false)
 
   const visible = events.filter((event) =>
     matches(query, [event.name, event.artists, event.venue, event.city, event.date])
   )
-  const years = [...new Set(visible.map((event) => event.date.slice(0, 4)))]
+  const { upcoming, completed } = splitEvents(visible)
+  const years = [...new Set(completed.map((event) => event.date.slice(0, 4)))]
 
   return (
     <>
@@ -22,7 +23,7 @@ export function EventsPage() {
         <h1>
           Eventos <span className="count">{events.length}</span>
         </h1>
-        <button className="primary" onClick={() => setEditing('new')}>
+        <button className="primary" onClick={() => setAdding(true)}>
           <Plus size={18} aria-hidden /> Añadir evento
         </button>
       </header>
@@ -30,7 +31,7 @@ export function EventsPage() {
       {events.length === 0 ? (
         <div className="empty">
           <h2>Aún no hay ningún evento</h2>
-          <p>Apunta los conciertos, festivales y sesiones a los que has ido.</p>
+          <p>Apunta los conciertos, festivales y sesiones a los que has ido o piensas ir.</p>
         </div>
       ) : (
         <>
@@ -44,27 +45,41 @@ export function EventsPage() {
             />
           </div>
           {visible.length === 0 && <p className="no-results">Nada coincide con «{query}».</p>}
-          {years.map((year) => (
-            <section key={year} className="year">
-              <h2>{year}</h2>
+          {upcoming.length > 0 && (
+            <section className="event-group">
+              <h2>
+                Próximos <span className="count">{upcoming.length}</span>
+              </h2>
               <div className="events">
-                {visible
-                  .filter((event) => event.date.startsWith(year))
-                  .map((event) => (
-                    <EventRow key={event.id} event={event} onOpen={() => setEditing(event)} />
-                  ))}
+                {upcoming.map((event) => (
+                  <EventRow key={event.id} event={event} />
+                ))}
               </div>
             </section>
-          ))}
+          )}
+          {completed.length > 0 && (
+            <section className="event-group">
+              <h2>
+                Completados <span className="count">{completed.length}</span>
+              </h2>
+              {years.map((year) => (
+                <section key={year} className="year">
+                  <h3>{year}</h3>
+                  <div className="events">
+                    {completed
+                      .filter((event) => event.date.startsWith(year))
+                      .map((event) => (
+                        <EventRow key={event.id} event={event} />
+                      ))}
+                  </div>
+                </section>
+              ))}
+            </section>
+          )}
         </>
       )}
 
-      {editing && (
-        <EventDialog
-          event={editing === 'new' ? undefined : editing}
-          onClose={() => setEditing(null)}
-        />
-      )}
+      {adding && <EventDialog onClose={() => setAdding(false)} />}
     </>
   )
 }

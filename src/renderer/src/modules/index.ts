@@ -8,6 +8,8 @@ export interface HubModule {
   /** Carga los datos del módulo y muestra la página activa con <Outlet />. */
   Layout: ComponentType
   pages: { path: string; name: string; icon: LucideIcon; element: ReactElement }[]
+  /** Páginas que no salen en el menú, como el detalle de un elemento. */
+  details?: { path: string; element: ReactElement }[]
 }
 
 /** Para añadir un módulo al hub, regístralo aquí: el menú y las rutas salen de esta lista. */

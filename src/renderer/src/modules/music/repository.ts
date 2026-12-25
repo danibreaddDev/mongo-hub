@@ -1,6 +1,12 @@
-import { albumSchema, eventSchema, type MusicRepository } from '@shared/music'
+import {
+  albumSchema,
+  eventSchema,
+  type EventMediaStore,
+  type MusicRepository
+} from '@shared/music'
 import { supabase } from '../../session/supabase'
 import { createSupabaseStore } from '../../session/supabase-store'
+import { createEventMediaStore } from './event-media'
 
 /** Datos guardados en este equipo. */
 export const localMusic: MusicRepository = window.hub.music
@@ -13,4 +19,7 @@ export const musicRepository: MusicRepository = supabase
     }
   : localMusic
 
-export const searchCovers = window.hub.searchCovers
+/** Fotos y vídeos subidos. null sin Supabase: entonces solo se ven los de este equipo. */
+export const eventMedia: EventMediaStore | null = supabase ? createEventMediaStore(supabase) : null
+
+export const { searchCovers, readEventFolder, phone } = window.hub

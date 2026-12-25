@@ -41,12 +41,22 @@ no se usa nunca en la app.
 - [ ] Rellenar el año y las canciones de un disco desde MusicBrainz
 - [ ] Importar una colección desde CSV
 - [ ] Lista de deseos
-- [ ] Fotos y entradas de los eventos
+- [x] Fotos y vídeos de los eventos: subida comprimida y carpeta de este equipo
+- [x] Copiar fotos y vídeos del móvil a la carpeta del evento
+- [x] Probar la copia con un móvil real
+- [x] Ver y subir fotos HEIC
+- [x] Ver los vídeos del móvil antes de copiarlos
+- [x] Probar los vídeos con el móvil real
+- [x] Eventos de varios días
+- [x] Separar los eventos en próximos y completados
+- [ ] Entradas de los eventos
 - [ ] Estadísticas: gasto en eventos, géneros, canciones mejor valoradas, artistas más vistos en directo
 
 ## Fase 4. Más módulos
 
-Por decidir. Antes de empezar uno, conviene responder: qué quiero guardar, qué quiero consultar
+- [x] Ocultar en el menú las pestañas de cada módulo
+
+El resto, por decidir. Antes de empezar uno, conviene responder: qué quiero guardar, qué quiero consultar
 y con qué frecuencia lo voy a usar.
 
 - [ ] Elegir el segundo módulo
@@ -82,3 +92,13 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-25 | El usuario se crea en el panel de Supabase, sin registro en la app | Es una app personal: menos código y menos superficie expuesta |
 | 2026-12-25 | Los discos no guardan estado, precio ni sello | No me interesa registrarlos |
 | 2026-12-25 | Las canciones se guardan dentro del disco, en orden | El puesto en la lista es el top, y se guarda todo de una vez |
+| 2026-12-25 | Las fotos y vídeos se comprimen en el equipo antes de subirlos | El plan gratuito de Supabase da 1 GB en total y 50 MB por archivo |
+| 2026-12-25 | Las subidas no tienen tabla: la lista sale del almacén `event-media` | Así no puede haber filas sin archivo ni al revés |
+| 2026-12-25 | Sin Supabase no hay subidas, solo la carpeta del equipo | Copiar archivos dentro del mismo equipo no ahorra espacio |
+| 2026-12-25 | En `D:/fotos/eventos` la app solo añade archivos: nunca borra ni sobrescribe | Son los originales |
+| 2026-12-25 | Que un evento esté completado se calcula con su fecha, no se guarda | No hay que marcarlo a mano; el del mismo día cuenta como próximo |
+| 2026-12-25 | El móvil se lee con un script de PowerShell que usa las funciones del Explorador | Windows no le da letra de unidad, y así no hace falta compilar módulos nativos |
+| 2026-12-26 | Los vídeos del móvil se leen por trozos, sin copiarlos antes | Pesan cientos de MB, y así empiezan enseguida |
+| 2026-12-26 | El selector del móvil enseña solo las fechas del evento y la madrugada siguiente | Hay miles de fotos, y muchos conciertos acaban pasada la medianoche |
+| 2026-12-26 | Los trozos se piden al móvil con la orden `GetPartialObject64` de Android | Con la lectura normal de Windows, saltar a un punto obliga a leer todo lo anterior |
+| 2026-12-26 | Las fotos HEIC se convierten a JPEG con `libheif-js` (LGPL-3.0) en un hilo aparte | Ni Chromium ni Windows las leen de serie; en la cuadrícula se usa la miniatura que llevan dentro |

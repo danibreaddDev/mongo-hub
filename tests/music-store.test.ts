@@ -44,6 +44,8 @@ test('rechaza datos no válidos', () => {
   ]) {
     expect(albumSchema.safeParse({ ...valid, ...wrong }).success).toBe(false)
   }
+  const backwards = { name: 'A', type: 'festival', date: '2026-07-11', endDate: '2026-07-08' }
+  expect(eventSchema.safeParse(backwards).error?.issues[0]?.path).toEqual(['endDate'])
   const badDate = { name: 'A', type: 'concert', date: '2026-02-31' }
   expect(eventSchema.safeParse(badDate).success).toBe(false)
 })
@@ -76,7 +78,7 @@ test('los eventos siguen ahí al reabrir la base de datos', async () => {
   const path = join(dir, 'test.db')
 
   const first = openDatabase(path)
-  const event = eventSchema.parse({ name: 'Primavera Sound', type: 'festival', date: '2026-06-04' })
+  const event = eventSchema.parse({ name: 'Primavera Sound', type: 'festival', date: '2026-06-04', endDate: '2026-06-06' })
   await createSqliteStore(first, 'music_events', eventSchema).create(event)
   first.close()
 
