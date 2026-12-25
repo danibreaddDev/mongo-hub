@@ -15,6 +15,7 @@ Plan de trabajo de Mongo Hub. Se lee antes de empezar cualquier tarea y se actua
 - [x] Guardado local en SQLite con migraciones
 - [x] Colección de discos, con vistas de vinilos y CDs
 - [x] Eventos de música a los que he ido
+- [x] Top de canciones de cada disco, con valoración
 - [ ] Usarlo una semana con discos reales y apuntar qué falta o sobra
 - [ ] Icono propio de la aplicación
 
@@ -22,16 +23,13 @@ Plan de trabajo de Mongo Hub. Se lee antes de empezar cualquier tarea y se actua
 
 Objetivo: los mismos datos en cualquier equipo, sin perder lo guardado en local.
 
-- [ ] Crear el proyecto en Supabase
-- [ ] Decidir si la app debe funcionar sin conexión (condiciona el resto de la fase)
-- [ ] Crear las tablas `music_albums` y `music_events`, partiendo de `src/main/database.ts` y
-      añadiendo `user_id`
-- [ ] Activar Row Level Security: cada usuario solo lee y escribe sus filas
-- [ ] Inicio de sesión
-- [ ] Implementar `MusicRepository` con Supabase y conectarlo en
-      `src/renderer/src/modules/music/repository.ts`
-- [ ] Permitir el dominio de Supabase en la CSP de `src/renderer/index.html`
-- [ ] Importar a Supabase los datos de SQLite, comprobando que coincide el número de elementos
+- [x] Decidir si la app debe funcionar sin conexión
+- [x] Escribir las tablas y la seguridad por usuario (RLS) en `supabase/migrations/`
+- [x] Inicio de sesión con correo y contraseña
+- [x] `MusicRepository` con Supabase
+- [x] Copiar a Supabase los datos de este equipo, comprobando que llegan todos
+- [x] Crear el proyecto en Supabase y configurarlo (pasos en `README.md`)
+- [ ] Probar la app con el proyecto real
 - [ ] Subir portadas propias con Supabase Storage
 
 El repositorio es público: la URL y la clave pública van en `.env`, y la clave `service_role`
@@ -39,11 +37,12 @@ no se usa nunca en la app.
 
 ## Fase 3. Mejorar el módulo de música
 
-- [ ] Rellenar los datos de un disco automáticamente (MusicBrainz o Discogs)
+- [x] Buscar la portada en MusicBrainz
+- [ ] Rellenar el año y las canciones de un disco desde MusicBrainz
 - [ ] Importar una colección desde CSV
 - [ ] Lista de deseos
 - [ ] Fotos y entradas de los eventos
-- [ ] Estadísticas: gasto, géneros, artistas más vistos en directo
+- [ ] Estadísticas: gasto en eventos, géneros, canciones mejor valoradas, artistas más vistos en directo
 
 ## Fase 4. Más módulos
 
@@ -62,7 +61,8 @@ y con qué frecuencia lo voy a usar.
 ## Guía: añadir un módulo
 
 1. Define sus esquemas y su contrato de datos en `src/shared/<modulo>.ts`.
-2. Añade sus tablas como una migración nueva al final de `src/main/database.ts`.
+2. Añade sus tablas como una migración nueva al final de `src/main/database.ts` y, con los mismos
+   campos más `user_id`, permisos y RLS, en un archivo nuevo de `supabase/migrations/`.
 3. Regístralo en el proceso principal (como `src/main/music.ts`) y expónlo en
    `src/preload/index.ts`.
 4. Crea sus pantallas en `src/renderer/src/modules/<modulo>/`.
@@ -77,3 +77,8 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-25 | SQLite local ahora, Supabase después | Se puede usar desde el primer día sin cuenta ni conexión |
 | 2026-12-25 | Las pantallas solo conocen `MusicRepository` | Cambiar a Supabase sin rehacer la interfaz |
 | 2026-12-25 | Vinilos y CDs comparten tabla | Son discos con distinto formato |
+| 2026-12-25 | Con Supabase, la app necesita conexión | Sincronizar cambios sin conexión complica mucho la app |
+| 2026-12-25 | Sin `.env`, la app sigue usando SQLite | Se puede desarrollar y probar sin cuenta |
+| 2026-12-25 | El usuario se crea en el panel de Supabase, sin registro en la app | Es una app personal: menos código y menos superficie expuesta |
+| 2026-12-25 | Los discos no guardan estado, precio ni sello | No me interesa registrarlos |
+| 2026-12-25 | Las canciones se guardan dentro del disco, en orden | El puesto en la lista es el top, y se guarda todo de una vez |

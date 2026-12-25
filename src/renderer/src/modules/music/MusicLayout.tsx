@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router'
 import type { Album, MusicEvent } from '@shared/music'
+import { supabase } from '../../session/supabase'
 import { musicRepository } from './repository'
 
 interface MusicData {
@@ -39,7 +40,10 @@ export function MusicLayout() {
     return (
       <div className="empty" role="alert">
         <h1>No se ha podido leer tu música</h1>
-        <p>Los datos siguen guardados. Prueba a cargarlos otra vez.</p>
+        <p>
+          Tus datos siguen guardados.{' '}
+          {supabase ? 'Comprueba tu conexión a internet y vuelve a intentarlo.' : 'Prueba a cargarlos otra vez.'}
+        </p>
         <button className="primary" onClick={() => void reload()}>
           Reintentar
         </button>

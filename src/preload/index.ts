@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { MusicRepository } from '@shared/music'
+import type { CoverResult, MusicRepository } from '@shared/music'
 
 const store = (channel: string) => ({
   list: () => ipcRenderer.invoke(`${channel}:list`),
@@ -13,7 +13,10 @@ const music: MusicRepository = {
   events: store('music:events')
 }
 
-const hub = { music }
+const searchCovers = (title: string, artist: string): Promise<CoverResult[]> =>
+  ipcRenderer.invoke('music:search-covers', title, artist)
+
+const hub = { music, searchCovers }
 export type Hub = typeof hub
 
 contextBridge.exposeInMainWorld('hub', hub)

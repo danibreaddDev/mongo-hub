@@ -49,17 +49,26 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   other: 'Otro'
 }
 
+const songSchema = z.object({
+  title: requiredText('Escribe el título de la canción'),
+  rating: optionalNumber(1, 5, true)
+})
+
+/** Ordenadas: la primera es la número uno del disco. El formulario las envía como JSON. */
+const songList = z.preprocess(
+  (value) => (typeof value === 'string' ? JSON.parse(value) : (value ?? [])),
+  z.array(songSchema).max(200, 'Máximo 200 canciones')
+)
+
 export const albumSchema = z.object({
   title: requiredText('Escribe el título'),
   artist: requiredText('Escribe el artista'),
   format: z.enum(FORMATS, 'Elige un formato'),
   year: optionalNumber(1860, 2100, true),
   genre: optionalText(),
-  label: optionalText(),
-  condition: optionalText(),
-  purchaseDate: optionalDate,
-  price: optionalNumber(0, 1_000_000),
+  acquiredDate: optionalDate,
   rating: optionalNumber(1, 5, true),
+  songs: songList,
   coverUrl: optionalCover,
   notes: optionalText(5000)
 })
@@ -76,16 +85,27 @@ export const eventSchema = z.object({
   notes: optionalText(5000)
 })
 
-interface Stored {
+export interface Stored {
   id: string
   createdAt: string
   updatedAt: string
 }
 
+export type Song = z.output<typeof songSchema>
 export type AlbumInput = z.output<typeof albumSchema>
 export type Album = AlbumInput & Stored
 export type MusicEventInput = z.output<typeof eventSchema>
 export type MusicEvent = MusicEventInput & Stored
+
+/** Disco encontrado en MusicBrainz, con las direcciones de su portada. */
+export interface CoverResult {
+  id: string
+  title: string
+  artist: string
+  year: string | null
+  thumbnailUrl: string
+  coverUrl: string
+}
 
 export interface CollectionStore<Item, Input> {
   list(): Promise<Item[]>

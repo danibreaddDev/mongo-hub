@@ -5,6 +5,7 @@ import { AlbumCard } from './AlbumCard'
 import { AlbumDialog } from './AlbumDialog'
 import { EventDialog } from './EventDialog'
 import { EventRow } from './EventRow'
+import { LocalImport } from './LocalImport'
 import { useMusic } from './MusicLayout'
 
 export function OverviewPage() {
@@ -25,6 +26,7 @@ export function OverviewPage() {
       <header className="page-header">
         <h1>Tu música</h1>
       </header>
+      <LocalImport />
       <div className="totals">
         {totals.map((total) => (
           <Link key={total.path} to={`../${total.path}`} relative="path">

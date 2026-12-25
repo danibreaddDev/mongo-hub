@@ -1,0 +1,95 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { PGlite } from '@electric-sql/pglite'
+import { storedFields, toColumn } from '@shared/columns'
+import { albumSchema, eventSchema } from '@shared/music'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+
+const ANA = '00000000-0000-4000-8000-00000000000a'
+const LUIS = '00000000-0000-4000-8000-00000000000b'
+const db = new PGlite()
+
+/** Ejecuta SQL como lo haría la API de Supabase para ese usuario (null: sin sesión). */
+const as = (userId: string | null, sql: string, params: unknown[] = []) =>
+  db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId ?? ''])
+    await tx.exec(`set local role ${userId ? 'authenticated' : 'anon'}`)
+    return tx.query<Record<string, unknown>>(sql, params)
+  })
+
+const addAlbum = (userId: string | null, title: string) =>
+  as(
+    userId,
+    `insert into music_albums (title, artist, format) values ($1, 'X', 'cd') returning *`,
+    [title]
+  )
+
+beforeAll(async () => {
+  // Lo mínimo que Supabase trae de serie y usan las migraciones.
+  await db.exec(`
+    create role anon; create role authenticated;
+    create schema auth;
+    grant usage on schema auth, public to anon, authenticated;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable
+      as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    insert into auth.users values ('${ANA}'), ('${LUIS}');
+  `)
+  const dir = resolve(import.meta.dirname, '../supabase/migrations')
+  for (const file of readdirSync(dir).sort()) await db.exec(readFileSync(join(dir, file), 'utf8'))
+})
+afterAll(() => db.close())
+
+test('las tablas tienen todos los campos de la app', async () => {
+  for (const [table, schema] of [
+    ['music_albums', albumSchema],
+    ['music_events', eventSchema]
+  ] as const) {
+    const { rows } = await db.query<{ column_name: string }>(
+      'select column_name from information_schema.columns where table_name = $1',
+      [table]
+    )
+    const expected = [...storedFields(schema).map(toColumn), 'user_id']
+    expect(rows.map((row) => row.column_name).sort()).toEqual(expected.sort())
+  }
+})
+
+test('sin sesión no se puede leer ni escribir', async () => {
+  await expect(as(null, 'select * from music_albums')).rejects.toThrow('permission denied')
+  await expect(as(null, 'select * from music_events')).rejects.toThrow('permission denied')
+  await expect(addAlbum(null, 'Intruso')).rejects.toThrow('permission denied')
+})
+
+test('cada usuario solo ve y modifica lo suyo', async () => {
+  const { rows } = await addAlbum(ANA, 'De Ana')
+  const id = rows[0]!.id
+  expect(rows[0]!.user_id).toBe(ANA)
+
+  expect((await as(ANA, 'select * from music_albums')).rows).toHaveLength(1)
+  expect((await as(LUIS, 'select * from music_albums')).rows).toHaveLength(0)
+  const update = `update music_albums set title = 'Robado' where id = $1 returning id`
+  expect((await as(LUIS, update, [id])).rows).toHaveLength(0)
+  expect((await as(LUIS, 'delete from music_albums returning id')).rows).toHaveLength(0)
+  expect((await as(ANA, 'select title from music_albums')).rows).toEqual([{ title: 'De Ana' }])
+})
+
+test('nadie puede guardar ni pasar filas a nombre de otro', async () => {
+  const insert = `insert into music_events (name, type, date, user_id)
+                  values ('Falso', 'concert', '2026-01-01', $1)`
+  await expect(as(LUIS, insert, [ANA])).rejects.toThrow('row-level security')
+  await as(ANA, insert, [ANA])
+  await expect(as(ANA, 'update music_events set user_id = $1', [LUIS])).rejects.toThrow(
+    'row-level security'
+  )
+})
+
+test('las canciones conservan su orden', async () => {
+  const songs = [
+    { title: 'Segunda pista', rating: 5 },
+    { title: 'Primera pista', rating: null }
+  ]
+  const insert = `insert into music_albums (title, artist, format, songs)
+                  values ('Con top', 'X', 'cd', $1) returning songs`
+  expect((await as(ANA, insert, [JSON.stringify(songs)])).rows).toEqual([{ songs }])
+  await expect(as(ANA, insert, ['{}'])).rejects.toThrow('check constraint')
+})
