@@ -6,6 +6,8 @@ interface EntityDialogProps<Schema extends z.ZodObject> {
   schema: Schema
   /** Nombre de lo que se va a eliminar; sin él no se ofrece eliminar. */
   removeLabel?: string
+  /** Qué más se pierde al eliminar. */
+  removeNote?: string
   onSave: (input: z.output<Schema>) => Promise<unknown>
   onRemove?: () => Promise<unknown>
   onClose: () => void
@@ -17,6 +19,7 @@ export function EntityDialog<Schema extends z.ZodObject>({
   title,
   schema,
   removeLabel,
+  removeNote,
   onSave,
   onRemove,
   onClose,
@@ -82,7 +85,9 @@ export function EntityDialog<Schema extends z.ZodObject>({
         )}
         {confirming && onRemove ? (
           <footer>
-            <p>¿Eliminar «{removeLabel}»? No se puede deshacer.</p>
+            <p>
+              ¿Eliminar «{removeLabel}»? {removeNote} No se puede deshacer.
+            </p>
             <button type="button" autoFocus disabled={busy} onClick={() => setConfirming(false)}>
               Conservar
             </button>

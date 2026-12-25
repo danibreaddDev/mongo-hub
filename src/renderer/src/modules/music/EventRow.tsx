@@ -1,14 +1,19 @@
+import { Link } from 'react-router'
 import { EVENT_TYPE_LABELS, type MusicEvent } from '@shared/music'
 
 const monthFormat = new Intl.DateTimeFormat('es', { month: 'short', timeZone: 'UTC' })
 
-export function EventRow({ event, onOpen }: { event: MusicEvent; onOpen: () => void }) {
-  const date = new Date(event.date)
+export function EventRow({ event }: { event: MusicEvent }) {
+  const start = new Date(event.date)
+  const end = new Date(event.endDate ?? event.date)
   return (
-    <button className="event" onClick={onOpen}>
+    <Link className="event" to={`/musica/eventos/${event.id}`}>
       <time dateTime={event.date}>
-        <b>{date.getUTCDate()}</b>
-        {monthFormat.format(date)} {date.getUTCFullYear()}
+        <b>
+          {start.getUTCDate()}
+          {end > start && `–${end.getUTCDate()}`}
+        </b>
+        {monthFormat.formatRange(start, end)} {end.getUTCFullYear()}
       </time>
       <span className="event-body">
         <strong>{event.name}</strong>
@@ -24,6 +29,6 @@ export function EventRow({ event, onOpen }: { event: MusicEvent; onOpen: () => v
             .join(' · ')}
         </small>
       </span>
-    </button>
+    </Link>
   )
 }

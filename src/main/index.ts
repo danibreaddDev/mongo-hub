@@ -2,7 +2,11 @@ import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog } from 'electron'
 import { openDatabase } from './database'
+import { declareMediaScheme } from './event-media'
 import { registerMusicModule } from './music'
+import { stopPhoneHelper } from './phone-helper'
+
+declareMediaScheme()
 
 // Permite arrancar con datos de prueba sin tocar la colección real.
 const customDataDir = process.env.MONGO_HUB_DATA_DIR
@@ -54,7 +58,10 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     try {
       const db = openDatabase(join(app.getPath('userData'), 'mongo-hub.db'))
-      app.on('will-quit', () => db.close())
+      app.on('will-quit', () => {
+        stopPhoneHelper()
+        db.close()
+      })
       registerMusicModule(db)
       createWindow()
     } catch (error) {

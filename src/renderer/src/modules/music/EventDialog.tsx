@@ -2,7 +2,7 @@ import { EVENT_TYPE_LABELS, eventSchema, type MusicEvent } from '@shared/music'
 import { EntityDialog } from '../../components/EntityDialog'
 import { NotesField, RatingField, SelectField, TextField } from '../../components/Field'
 import { useMusic } from './MusicLayout'
-import { musicRepository } from './repository'
+import { eventMedia, musicRepository } from './repository'
 
 export function EventDialog({ event, onClose }: { event?: MusicEvent; onClose: () => void }) {
   const { reload } = useMusic()
@@ -12,6 +12,7 @@ export function EventDialog({ event, onClose }: { event?: MusicEvent; onClose: (
       title={event ? 'Editar evento' : 'Añadir evento'}
       schema={eventSchema}
       removeLabel={event?.name}
+      removeNote={eventMedia ? 'También se borrarán sus fotos y vídeos de la nube.' : undefined}
       onSave={async (input) => {
         if (event) await musicRepository.events.update(event.id, input)
         else await musicRepository.events.create(input)
@@ -20,6 +21,8 @@ export function EventDialog({ event, onClose }: { event?: MusicEvent; onClose: (
       onRemove={
         event &&
         (async () => {
+          // Primero los archivos: si falla, el evento sigue ahí para reintentarlo.
+          await eventMedia?.removeAll(event.id)
           await musicRepository.events.remove(event.id)
           await reload()
         })
@@ -35,8 +38,16 @@ export function EventDialog({ event, onClose }: { event?: MusicEvent; onClose: (
             value={event?.type ?? 'concert'}
             options={EVENT_TYPE_LABELS}
             errors={errors}
+            wide
           />
           <TextField label="Fecha" name="date" type="date" value={event?.date} errors={errors} />
+          <TextField
+            label="Último día, si dura varios"
+            name="endDate"
+            type="date"
+            value={event?.endDate}
+            errors={errors}
+          />
           <TextField
             label="Artistas"
             name="artists"

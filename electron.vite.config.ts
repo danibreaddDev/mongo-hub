@@ -20,7 +20,9 @@ function supabaseCsp(mode: string): Plugin {
   return {
     name: 'supabase-csp',
     transformIndexHtml: (html) =>
-      url ? html.replace("connect-src 'self'", `connect-src 'self' ${new URL(url).origin}`) : html
+      url
+        ? html.replace(/(connect|media|img)-src 'self'/g, `$& ${new URL(url).origin}`)
+        : html
   }
 }
 

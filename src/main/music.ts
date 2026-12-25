@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { ipcMain } from 'electron'
 import { albumSchema, eventSchema, type CollectionStore } from '@shared/music'
 import { searchCovers } from './covers'
+import { registerEventMedia } from './event-media'
 import { createSqliteStore } from './sqlite-store'
 
 function exposeStore<Item, Input>(channel: string, store: CollectionStore<Item, Input>): void {
@@ -17,4 +18,5 @@ export function registerMusicModule(db: DatabaseSync): void {
   ipcMain.handle('music:search-covers', (_event, title: string, artist: string) =>
     searchCovers(title, artist)
   )
+  registerEventMedia()
 }
