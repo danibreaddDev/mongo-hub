@@ -1,17 +1,25 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { DOCUMENT_FILES, type DocumentSlot } from '@shared/documents'
+import { documentFile, type FileSlot } from '@shared/documents'
 import { useDocuments } from './DocumentsLayout'
 import { documentFiles } from './repository'
 
+interface FileActionsProps {
+  slot: FileSlot
+  label: string
+  /** Si ya hay archivo, muestra solo los iconos. */
+  compact?: boolean
+}
+
 /** Botones para descargar un documento y para subirlo o sustituirlo. */
-export function FileActions({ slot, label }: { slot: DocumentSlot; label: string }) {
+export function FileActions({ slot, label, compact = false }: FileActionsProps) {
   const { files, reloadFiles } = useDocuments()
   const picker = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
-  const { extensions } = DOCUMENT_FILES[slot]
-  const exists = files[slot] !== null
+  const { extensions } = documentFile(slot)!
+  const exists = !!files[slot]
+  const iconOnly = compact && exists
 
   const run = async (action: () => Promise<unknown>, message: string) => {
     setBusy(true)
@@ -38,26 +46,28 @@ export function FileActions({ slot, label }: { slot: DocumentSlot; label: string
   }
 
   return (
-    <div className="file-actions">
+    <div className={iconOnly ? 'file-actions compact' : 'file-actions'}>
       {exists && (
         <button
-          className="primary"
+          className={compact ? 'secondary' : 'primary'}
           disabled={busy}
           title={`Descargar ${label}`}
+          aria-label={`Descargar ${label}`}
           onClick={() =>
             void run(() => documentFiles.download(slot), 'No se ha podido descargar el archivo.')
           }
         >
-          <Download size={18} aria-hidden /> Descargar
+          <Download size={18} aria-hidden /> {!iconOnly && 'Descargar'}
         </button>
       )}
       <button
         className={exists ? 'secondary' : 'primary'}
         disabled={busy}
         title={`${exists ? 'Sustituir' : 'Subir'} ${label}`}
+        aria-label={`${exists ? 'Sustituir' : 'Subir'} ${label}`}
         onClick={() => picker.current!.click()}
       >
-        <Upload size={18} aria-hidden /> {exists ? 'Sustituir' : 'Subir'}
+        <Upload size={18} aria-hidden /> {!iconOnly && (exists ? 'Sustituir' : 'Subir')}
       </button>
       <input
         ref={picker}

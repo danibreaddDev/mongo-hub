@@ -51,6 +51,8 @@ const documents: DocumentsRepository = {
 const documentFiles: DocumentFileStore = {
   list: () => ipcRenderer.invoke('documents:files:list'),
   save: (slot, name, data) => ipcRenderer.invoke('documents:files:save', slot, name, data),
+  rename: (from, to) => ipcRenderer.invoke('documents:files:rename', from, to),
+  remove: (slot) => ipcRenderer.invoke('documents:files:remove', slot),
   download: (slot) => ipcRenderer.invoke('documents:files:download', slot)
 }
 

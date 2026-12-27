@@ -1,8 +1,19 @@
-import { recordSchema, type PersonalRecord } from '@shared/documents'
+import { useRef, useState } from 'react'
+import {
+  CARD_SIDES,
+  recordKey,
+  recordSchema,
+  recordSlot,
+  type CardSide,
+  type PersonalRecord
+} from '@shared/documents'
 import { EntityDialog } from '../../components/EntityDialog'
 import { NotesField, TextField } from '../../components/Field'
 import { useDocuments } from './DocumentsLayout'
-import { documentsRepository } from './repository'
+import { ImageField } from './ImageField'
+import { documentFiles, documentsRepository } from './repository'
+
+const SIDE_LABELS: Record<CardSide, string> = { front: 'Frontal', back: 'Reverso' }
 
 export function RecordDialog({
   record,
@@ -11,23 +22,55 @@ export function RecordDialog({
   record?: PersonalRecord
   onClose: () => void
 }) {
-  const { reload } = useDocuments()
+  const { records, files, reload } = useDocuments()
+  /** Imagen nueva de cada cara, o null para quitar la que hay. Se aplica al guardar. */
+  const [images, setImages] = useState<Partial<Record<CardSide, File | null>>>({})
+  /** Nombre con el que se abrió: las imágenes guardadas van con él. */
+  const [originalName] = useState(record?.name)
+  /** Si falla una imagen, al reintentar no se crea el dato otra vez. */
+  const savedId = useRef(record?.id)
+
+  const saveImages = async (name: string) => {
+    for (const side of CARD_SIDES) {
+      const slot = recordSlot(name, side)
+      const previous = originalName && recordSlot(originalName, side)
+      if (previous && previous !== slot) await documentFiles.rename(previous, slot)
+      const image = images[side]
+      if (image) await documentFiles.save(slot, image.name, await image.arrayBuffer())
+      else if (image === null) await documentFiles.remove(slot)
+    }
+  }
 
   return (
     <EntityDialog
       title={record ? 'Editar dato' : 'Añadir dato'}
-      schema={recordSchema}
+      schema={recordSchema.refine(
+        ({ name }) =>
+          !records.some(
+            (other) => other.id !== savedId.current && recordKey(other.name) === recordKey(name)
+          ),
+        { path: ['name'], message: 'Ya hay otro dato con ese nombre' }
+      )}
       removeLabel={record?.name}
+      removeNote="Sus imágenes van a la papelera."
       onSave={async (input) => {
-        if (record) await documentsRepository.records.update(record.id, input)
-        else await documentsRepository.records.create(input)
-        await reload()
+        try {
+          if (savedId.current) await documentsRepository.records.update(savedId.current, input)
+          else savedId.current = (await documentsRepository.records.create(input)).id
+          await saveImages(input.name)
+        } finally {
+          await reload()
+        }
       }}
       onRemove={
         record &&
         (async () => {
           await documentsRepository.records.remove(record.id)
-          await reload()
+          try {
+            for (const side of CARD_SIDES) await documentFiles.remove(recordSlot(record.name, side))
+          } finally {
+            await reload()
+          }
         })
       }
       onClose={onClose}
@@ -44,6 +87,15 @@ export function RecordDialog({
           />
           <TextField label="Dato" name="value" value={record?.value} errors={errors} wide />
           <NotesField label="Notas" name="notes" value={record?.notes} errors={errors} wide />
+          {CARD_SIDES.map((side) => (
+            <ImageField
+              key={side}
+              label={SIDE_LABELS[side]}
+              image={images[side]}
+              exists={!!record && !!files[recordSlot(record.name, side)]}
+              onChange={(image) => setImages((current) => ({ ...current, [side]: image }))}
+            />
+          ))}
         </>
       )}
     </EntityDialog>

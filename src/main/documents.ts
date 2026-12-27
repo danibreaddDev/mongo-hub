@@ -7,10 +7,16 @@ import {
   identitySchema,
   recordSchema,
   vehicleSchema,
-  type DocumentSlot
+  type FileSlot
 } from '@shared/documents'
 import { registerSecretClipboard } from './clipboard'
-import { documentPath, listDocuments, saveDocument } from './document-files'
+import {
+  documentPath,
+  listDocuments,
+  removeDocument,
+  renameDocument,
+  saveDocument
+} from './document-files'
 import { exposeStore } from './expose-store'
 import { heicToJpeg, isHeic } from './heic'
 import { createSqliteStore } from './sqlite-store'
@@ -39,7 +45,7 @@ export function registerDocumentsModule(db: DatabaseSync): void {
   ipcMain.handle('documents:files:list', () => listDocuments(DOCUMENTS_DIR))
   ipcMain.handle(
     'documents:files:save',
-    async (_event, slot: DocumentSlot, name: string, data: ArrayBuffer) => {
+    async (_event, slot: FileSlot, name: string, data: ArrayBuffer) => {
       const file = new Uint8Array(data)
       // Fuera de la app casi nadie admite HEIC: se guarda como JPEG para poder entregarlo.
       if (isHeic(name)) {
@@ -49,7 +55,13 @@ export function registerDocumentsModule(db: DatabaseSync): void {
       }
     }
   )
-  ipcMain.handle('documents:files:download', async (event, slot: DocumentSlot) => {
+  ipcMain.handle('documents:files:rename', (_event, from: FileSlot, to: FileSlot) =>
+    renameDocument(DOCUMENTS_DIR, from, to)
+  )
+  ipcMain.handle('documents:files:remove', (_event, slot: FileSlot) =>
+    removeDocument(DOCUMENTS_DIR, slot, discard)
+  )
+  ipcMain.handle('documents:files:download', async (event, slot: FileSlot) => {
     const source = await documentPath(DOCUMENTS_DIR, slot)
     if (!source) throw new Error('El archivo ya no existe')
     const extension = extname(source).slice(1)

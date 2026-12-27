@@ -33,8 +33,9 @@ Para probarlo sin móvil, define `MONGO_HUB_PHONE_DIR` con una carpeta que tenga
 
 ## Módulo de documentación
 
-- **Datos personales:** DNI y tarjeta sanitaria (SIP), con sus dos caras como en una hoja escaneada
-  para descargarlas, sus datos y cualquier otro dato que haga falta a menudo.
+- **Datos personales:** DNI y tarjeta sanitaria (SIP), con la imagen de sus dos caras
+  para descargarlas, sus datos y cualquier otro dato que haga falta a menudo, como el carnet de
+  conducir. Esos otros datos también pueden llevar imagen por delante y por detrás.
 - **Vehículos:** matrícula, bastidor, seguro y kilómetros. Muestra lo que falta para el próximo cambio
   de aceite (por kilómetros), la ITV y el seguro, y avisa cuando quedan 1000 km o 30 días.
 - **Archivos:** currículum, vida laboral y firma digital, para descargarlos.
@@ -45,7 +46,8 @@ Cada dato tiene un botón para copiarlo.
 Los archivos se guardan en `public/documentacion/`, dentro del proyecto. Git la ignora y no se suben
 a Supabase ni van en el instalador, así que haz tu propia copia de seguridad. También se pueden
 copiar a mano, con estos nombres: `dni_frontal`, `dni_reverso`, `sip_frontal`, `sip_reverso` (JPG, PNG, WebP o HEIC),
-`curriculum_vitae` (PDF o Word), `vida_laboral` (PDF) y `firma_digital` (P12 o PFX).
+`curriculum_vitae` (PDF o Word), `vida_laboral` (PDF) y `firma_digital` (P12 o PFX). Las imágenes de
+otros datos llevan su nombre: `otro_carnet_de_conducir_frontal` y `otro_carnet_de_conducir_reverso`.
 
 Los datos escritos (número de DNI, matrículas…) se guardan como los de música: en Supabase si está
 configurado y, si no, en este equipo.

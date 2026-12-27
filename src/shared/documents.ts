@@ -132,6 +132,40 @@ export const DOCUMENT_FILES = {
 export type DocumentSlot = keyof typeof DOCUMENT_FILES
 export const DOCUMENT_SLOTS = Object.keys(DOCUMENT_FILES) as DocumentSlot[]
 
+export const CARD_SIDES = ['front', 'back'] as const
+export type CardSide = (typeof CARD_SIDES)[number]
+
+/** Imagen opcional de «Otros datos». Va por nombre, para poder copiarla a mano a la carpeta. */
+export type RecordSlot = `record-${CardSide}-${string}`
+export type FileSlot = DocumentSlot | RecordSlot
+
+/** «Carnet de conducir» → «carnet_de_conducir» */
+export const recordKey = (name: string): string =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '') || 'dato'
+
+export const recordSlot = (name: string, side: CardSide): RecordSlot =>
+  `record-${side}-${recordKey(name)}`
+
+/** Nombre y formatos del archivo de un documento, o null si no existe ese documento. */
+export function documentFile(slot: string): { fileName: string; extensions: string[] } | null {
+  if (Object.hasOwn(DOCUMENT_FILES, slot)) return DOCUMENT_FILES[slot as DocumentSlot]
+  const [, side, key] = /^record-(front|back)-([a-z0-9_]+)$/.exec(slot) ?? []
+  if (!key) return null
+  const fileName = `otro_${key}_${side === 'front' ? 'frontal' : 'reverso'}`
+  return { fileName, extensions: IMAGE_EXTENSIONS }
+}
+
+/** Documento de «Otros datos» al que corresponde un archivo de la carpeta. */
+export function recordSlotOf(fileName: string): RecordSlot | null {
+  const [, key, side] = /^otro_([a-z0-9_]+)_(frontal|reverso)\./.exec(fileName.toLowerCase()) ?? []
+  return key ? `record-${side === 'frontal' ? 'front' : 'back'}-${key}` : null
+}
+
 export interface DocumentFile {
   /** Nombre del archivo en la carpeta. */
   name: string
@@ -141,13 +175,18 @@ export interface DocumentFile {
   url: string
 }
 
-export type DocumentFiles = Record<DocumentSlot, DocumentFile | null>
+export type DocumentFiles = Record<DocumentSlot, DocumentFile | null> &
+  Partial<Record<RecordSlot, DocumentFile | null>>
 
 /** Archivos en la carpeta del proyecto. Nunca se suben a ningún sitio. */
 export interface DocumentFileStore {
   list(): Promise<DocumentFiles>
   /** Sustituye al anterior, que va a la papelera. */
-  save(slot: DocumentSlot, name: string, data: ArrayBuffer): Promise<void>
+  save(slot: FileSlot, name: string, data: ArrayBuffer): Promise<void>
+  /** Lo pasa a otro documento, si ese no tiene ya un archivo. */
+  rename(from: FileSlot, to: FileSlot): Promise<void>
+  /** Lo envía a la papelera. */
+  remove(slot: FileSlot): Promise<void>
   /** Pregunta dónde guardar una copia. Devuelve false si se cancela. */
-  download(slot: DocumentSlot): Promise<boolean>
+  download(slot: FileSlot): Promise<boolean>
 }
