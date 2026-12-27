@@ -2,12 +2,14 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSy
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { identitySchema, recordSchema, vehicleSchema } from '@shared/documents'
+import { identitySchema, recordSchema, recordSlot, vehicleSchema } from '@shared/documents'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { openDatabase } from '../src/main/database'
 import {
   documentPath,
   listDocuments,
+  removeDocument,
+  renameDocument,
   saveDocument
 } from '../src/main/document-files'
 import { createSqliteStore } from '../src/main/sqlite-store'
@@ -107,4 +109,26 @@ test('reconoce los archivos copiados a mano y usa el más reciente', async () =>
   for (const slot of ['dni-back', '../secreto', 'toString']) {
     expect(await documentPath(folder, slot)).toBeNull()
   }
+})
+
+test('las imágenes de otros datos van con el nombre del dato', async () => {
+  const front = recordSlot('Carné de Conducir ', 'front')
+  const renamed = recordSlot('Permiso B', 'front')
+  await saveDocument(folder, front, 'IMG_1.JPG', bytes('a'), rm)
+  expect(readdirSync(folder)).toEqual(['otro_carne_de_conducir_frontal.jpg'])
+  expect((await listDocuments(folder))[front]?.size).toBe(1)
+
+  await renameDocument(folder, front, renamed)
+  expect(readdirSync(folder)).toEqual(['otro_permiso_b_frontal.jpg'])
+  // No pisa la imagen de otro dato.
+  await saveDocument(folder, front, 'b.png', bytes('bb'), rm)
+  await renameDocument(folder, front, renamed)
+  expect((await listDocuments(folder))[renamed]?.size).toBe(1)
+
+  await removeDocument(folder, renamed, rm)
+  expect(readdirSync(folder)).toEqual(['otro_carne_de_conducir_frontal.png'])
+  for (const slot of ['record-front-../../secreto', 'record-front-', 'record-side-x']) {
+    expect(await documentPath(folder, slot)).toBeNull()
+  }
+  await expect(saveDocument(folder, front, 'x.pdf', bytes('x'), rm)).rejects.toThrow('Formato')
 })

@@ -1,34 +1,76 @@
-import type { DocumentSlot } from '@shared/documents'
+import { useState } from 'react'
+import type { FileSlot } from '@shared/documents'
+import { Viewer } from '../music/MediaGallery'
 import { useDocuments } from './DocumentsLayout'
 import { FileActions } from './FileActions'
 
-/** Las dos caras de una tarjeta, como en una hoja escaneada. */
-export function CardScan({
-  name,
-  front,
-  back
-}: {
+interface CardScanProps {
   name: string
-  front: DocumentSlot
-  back: DocumentSlot
-}) {
-  return (
-    <div className="scan">
-      <Side slot={front} title="Frontal" name={name} />
-      <Side slot={back} title="Reverso" name={name} />
-    </div>
-  )
+  front: FileSlot
+  back: FileSlot
+  /** Las caras que no tienen imagen no salen. */
+  optional?: boolean
 }
 
-function Side({ slot, title, name }: { slot: DocumentSlot; title: string; name: string }) {
-  const file = useDocuments().files[slot]
+/** Las dos caras de una tarjeta. Al pulsar una se ve en grande. */
+export function CardScan({ name, front, back, optional = false }: CardScanProps) {
+  const { files } = useDocuments()
+  const [open, setOpen] = useState<FileSlot | null>(null)
+  const sides = [
+    { slot: front, title: 'Frontal' },
+    { slot: back, title: 'Reverso' }
+  ]
+  const images = sides.flatMap(({ slot, title }) => {
+    const file = files[slot]
+    return file ? [{ slot, title, url: file.url }] : []
+  })
+  const index = images.findIndex(({ slot }) => slot === open)
+
   return (
-    <figure>
-      <figcaption>{title}</figcaption>
-      <div className={file ? 'scan-card' : 'scan-card missing'}>
-        {file ? <img src={file.url} alt={`${title} del ${name}`} /> : <span>Sin imagen</span>}
-      </div>
-      <FileActions slot={slot} label={`${title.toLowerCase()} del ${name}`} />
-    </figure>
+    <div className="scan">
+      {sides.map(({ slot, title }) => {
+        const file = files[slot]
+        if (!file && optional) return null
+        const label = `${title.toLowerCase()} del ${name}`
+        return (
+          <figure key={slot}>
+            {file ? (
+              <button
+                className="scan-card"
+                title="Ver en grande"
+                aria-label={`Ver en grande el ${label}`}
+                onClick={() => setOpen(slot)}
+              >
+                <img src={file.url} alt="" />
+              </button>
+            ) : (
+              <div className="scan-card missing">Sin imagen</div>
+            )}
+            <figcaption>
+              {title}
+              <FileActions slot={slot} label={label} compact />
+            </figcaption>
+          </figure>
+        )
+      })}
+      {index >= 0 && (
+        <Viewer
+          items={images.map(({ slot, url }) => ({
+            id: slot,
+            kind: 'image',
+            url,
+            thumbnailUrl: url
+          }))}
+          index={index}
+          action={
+            <span>
+              {name} · {images[index]!.title}
+            </span>
+          }
+          onMove={(next) => setOpen(images[next]!.slot)}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </div>
   )
 }

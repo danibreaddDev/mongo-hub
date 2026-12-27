@@ -130,3 +130,5 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-27 | Las personas y sus pagos se guardan dentro de la suscripción; la deuda se calcula con los cobros | Se guarda todo de una vez y nadie tiene que sumar cada mes |
 | 2026-12-27 | Si cambia la parte de alguien o el ciclo, los cobros anteriores conservan su importe | Una subida de precio no debe cambiar lo que ya se debía |
 | 2026-12-27 | Las personas se unen por nombre entre suscripciones | Evita mantener una lista de contactos aparte |
+| 2026-12-27 | En «Datos personales», cada tarjeta va en una casilla sin fondo del ancho de sus dos imágenes (que se amplían al pulsarlas) y sus datos en desplegables cerrados | Tenerlo todo a la vista: en pantallas grandes caben varias por fila |
+| 2026-12-27 | Las imágenes de «Otros datos» se guardan con el nombre del dato, y no puede haber dos con el mismo | Se pueden copiar a mano y se reconocen en la carpeta; al cambiar el nombre, se renombran |

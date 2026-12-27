@@ -44,35 +44,40 @@ export function DocumentsLayout() {
 
   const reloadFiles = useCallback(async () => setFiles(await documentFiles.list()), [])
 
+  const load = useCallback(async () => {
+    const [identities, healthCards, vehicles, records] = await Promise.all([
+      documentsRepository.identities.list(),
+      documentsRepository.healthCards.list(),
+      documentsRepository.vehicles.list(),
+      documentsRepository.records.list(),
+      reloadFiles()
+    ])
+    setData({
+      identity: identities[0] ?? null,
+      healthCard: healthCards[0] ?? null,
+      vehicles: vehicles.sort(byName),
+      records: records.sort(byName)
+    })
+    setFailure('')
+  }, [reloadFiles])
+
   const reload = useCallback(async () => {
     try {
-      const [identities, healthCards, vehicles, records] = await Promise.all([
-        documentsRepository.identities.list(),
-        documentsRepository.healthCards.list(),
-        documentsRepository.vehicles.list(),
-        documentsRepository.records.list(),
-        reloadFiles()
-      ])
-      setData({
-        identity: identities[0] ?? null,
-        healthCard: healthCards[0] ?? null,
-        vehicles: vehicles.sort(byName),
-        records: records.sort(byName)
-      })
-      setFailure('')
+      await load()
     } catch (error) {
       console.error(error)
       setFailure(failureMessage(error))
     }
-  }, [reloadFiles])
+  }, [load])
 
   useEffect(() => {
     void reload()
-    // Al volver del explorador de archivos puede haber documentos nuevos.
-    const refresh = () => void reloadFiles().catch(console.error)
+    // Al volver a la ventana puede haber documentos o datos nuevos, también de otro equipo.
+    // Si falla, se conserva lo que hay en pantalla: puede haber un formulario a medias.
+    const refresh = () => void load().catch(console.error)
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
-  }, [reload, reloadFiles])
+  }, [reload, load])
 
   if (failure && !(independent && files)) {
     return (
