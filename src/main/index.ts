@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { openDatabase } from './database'
 import { registerDocumentsModule } from './documents'
 import { declareMediaScheme } from './event-media'
+import { registerMoneyModule } from './money'
 import { registerMusicModule } from './music'
 import { stopPhoneHelper } from './phone-helper'
 
@@ -16,6 +17,9 @@ if (customDataDir) {
   mkdirSync(path, { recursive: true })
   app.setPath('userData', path)
 }
+
+// Windows solo muestra notificaciones de aplicaciones identificadas; es el appId del instalador.
+app.setAppUserModelId(app.isPackaged ? 'dev.danibreadd.mongohub' : process.execPath)
 
 let mainWindow: BrowserWindow | null = null
 
@@ -65,6 +69,7 @@ if (!app.requestSingleInstanceLock()) {
       })
       registerMusicModule(db)
       registerDocumentsModule(db)
+      registerMoneyModule(db)
       createWindow()
     } catch (error) {
       dialog.showErrorBox('No se han podido abrir tus datos', String(error))

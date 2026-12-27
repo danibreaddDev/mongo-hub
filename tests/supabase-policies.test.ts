@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { storedFields, toColumn } from '@shared/columns'
 import { healthCardSchema, identitySchema, recordSchema, vehicleSchema } from '@shared/documents'
+import { subscriptionSchema, transactionSchema } from '@shared/money'
 import { albumSchema, eventSchema } from '@shared/music'
 import { sealedEntrySchema, vaultKeySchema } from '@shared/vault'
 import { afterAll, beforeAll, expect, test } from 'vitest'
@@ -55,6 +56,8 @@ test('las tablas tienen todos los campos de la app', async () => {
   for (const [table, schema] of [
     ['music_albums', albumSchema],
     ['music_events', eventSchema],
+    ['money_transactions', transactionSchema],
+    ['money_subscriptions', subscriptionSchema],
     ['documents_identities', identitySchema],
     ['documents_vehicles', vehicleSchema],
     ['documents_records', recordSchema],
@@ -128,6 +131,26 @@ test('la clave del gestor es única, propia y no se puede borrar', async () => {
   expect((await as(LUIS, 'select * from vault_keys')).rows).toHaveLength(0)
   await expect(as(null, 'select * from vault_keys')).rejects.toThrow('permission denied')
   await expect(as(ANA, 'delete from vault_keys')).rejects.toThrow('permission denied')
+})
+
+test('los datos monetarios solo los ve su dueño', async () => {
+  for (const [table, columns, values] of [
+    ['money_transactions', 'type, amount, concept, date', "'expense', 12.99, 'Cena', '2026-12-01'"],
+    [
+      'money_subscriptions',
+      'name, amount, cycle, billing_date, account, reminder_days, status',
+      "'Música', 10.99, 'monthly', '2026-12-31', 'revolut', 3, 'active'"
+    ]
+  ]) {
+    await as(ANA, `insert into ${table} (${columns}) values (${values})`)
+    expect((await as(ANA, `select * from ${table}`)).rows).toHaveLength(1)
+    expect((await as(LUIS, `select * from ${table}`)).rows).toHaveLength(0)
+    expect((await as(LUIS, `delete from ${table} returning id`)).rows).toHaveLength(0)
+    await expect(as(null, `select * from ${table}`)).rejects.toThrow('permission denied')
+    await expect(
+      as(LUIS, `insert into ${table} (${columns}, user_id) values (${values}, '${ANA}')`)
+    ).rejects.toThrow('row-level security')
+  }
 })
 
 test('las canciones conservan su orden', async () => {

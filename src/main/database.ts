@@ -112,7 +112,35 @@ const MIGRATIONS = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )
+  `,
   `
+  CREATE TABLE money_transactions (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL CHECK (type IN ('expense', 'income')),
+    amount REAL NOT NULL CHECK (amount > 0),
+    concept TEXT NOT NULL,
+    date TEXT NOT NULL,
+    category TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE money_subscriptions (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    amount REAL NOT NULL CHECK (amount > 0),
+    cycle TEXT NOT NULL CHECK (cycle IN ('weekly', 'monthly', 'quarterly', 'biannual', 'yearly')),
+    billing_date TEXT NOT NULL,
+    account TEXT NOT NULL CHECK (account IN ('revolut', 'bank', 'paypal', 'other')),
+    reminder_days INTEGER NOT NULL CHECK (reminder_days BETWEEN 0 AND 30),
+    status TEXT NOT NULL CHECK (status IN ('active', 'cancelled')),
+    ready_for TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
+  `ALTER TABLE money_subscriptions ADD COLUMN members TEXT NOT NULL DEFAULT '[]'`
 ]
 
 export function openDatabase(path: string): DatabaseSync {

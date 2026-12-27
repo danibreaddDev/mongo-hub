@@ -68,6 +68,11 @@ y con qué frecuencia lo voy a usar.
 - [x] Gestor de contraseñas cifrado
 - [x] Ejecutar en Supabase la migración `20261227210000_health_card_and_vault.sql`
 - [ ] Probar la documentación con los datos reales
+- [x] Módulo monetario: ingresos y gastos, y suscripciones con aviso antes de cada cobro
+- [x] Ejecutar en Supabase la migración `20261227220000_money.sql`
+- [x] Suscripciones compartidas: lo que debe cada persona, cobro a cobro, con avisos
+- [x] Ejecutar en Supabase la migración `20261227230000_subscription_members.sql`
+- [ ] Probar el módulo monetario con los datos reales
 - [ ] Página de inicio con lo importante de cada módulo
 
 ## Ideas sin ordenar
@@ -119,3 +124,9 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-27 | Las contraseñas se cifran en el equipo (AES-GCM) con una clave que solo abre la contraseña de la cuenta (PBKDF2) | Aunque alguien lea la base de datos, no ve nada. A cambio, si se olvida esa contraseña no se pueden recuperar |
 | 2026-12-27 | El gestor de contraseñas solo funciona con Supabase, sin tablas en la base local | Se abre con la contraseña de la cuenta, y sin Supabase no la hay |
 | 2026-12-27 | El gestor se bloquea al salir de la página o tras 5 minutos sin usarlo | Que no quede abierto si me levanto del equipo |
+| 2026-12-27 | El próximo cobro de una suscripción se calcula desde la fecha de un cobro; no se guarda | Así no hay que actualizarlo a mano |
+| 2026-12-27 | Los avisos de cobro se juntan por cuenta y se quitan al marcar el dinero como listo | En Revolut se ingresa todo de una vez |
+| 2026-12-27 | Los cobros de suscripciones no se apuntan solos como gastos | La app no sabe si el cobro se ha hecho de verdad |
+| 2026-12-27 | Las personas y sus pagos se guardan dentro de la suscripción; la deuda se calcula con los cobros | Se guarda todo de una vez y nadie tiene que sumar cada mes |
+| 2026-12-27 | Si cambia la parte de alguien o el ciclo, los cobros anteriores conservan su importe | Una subida de precio no debe cambiar lo que ya se debía |
+| 2026-12-27 | Las personas se unen por nombre entre suscripciones | Evita mantener una lista de contactos aparte |

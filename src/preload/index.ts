@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { DocumentFileStore, DocumentsRepository } from '@shared/documents'
+import type { MoneyRepository } from '@shared/money'
 import type { CoverResult, EventFolder, MusicRepository, PhoneReader } from '@shared/music'
 
 const store = (channel: string) => ({
@@ -57,7 +58,13 @@ const documentFiles: DocumentFileStore = {
 const copySecret = (text: string): Promise<void> =>
   ipcRenderer.invoke('documents:copy-secret', text)
 
+const money: MoneyRepository = {
+  transactions: store('money:transactions'),
+  subscriptions: store('money:subscriptions')
+}
+
 const hub = {
+  money,
   music,
   searchCovers,
   readEventFolder,
