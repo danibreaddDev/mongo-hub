@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { storedFields, toColumn, toRow } from '@shared/columns'
-import type { CollectionStore, Stored } from '@shared/music'
+import type { CollectionStore, Stored } from '@shared/store'
 import type { z } from 'zod'
 
 /** Supabase devuelve como mucho 1000 filas por petición. */

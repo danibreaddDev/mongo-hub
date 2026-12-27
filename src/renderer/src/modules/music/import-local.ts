@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toRow } from '@shared/columns'
-import type { MusicRepository, Stored } from '@shared/music'
+import type { MusicRepository } from '@shared/music'
+import type { Stored } from '@shared/store'
 
 const BATCH_SIZE = 500
 
