@@ -40,6 +40,7 @@ const subscription = (fields: Partial<Subscription> = {}): Subscription => ({
   reminderDays: 3,
   status: 'active',
   readyFor: null,
+  recordedUntil: null,
   members: [member()],
   notes: null,
   createdAt: '',
@@ -77,7 +78,7 @@ test('la deuda se acumula con cada cobro y baja con cada pago', () => {
   expect(debtOf(subscription(), '2026-01-10')).toBe(5)
   expect(debtOf(subscription(), '2026-03-15')).toBe(15)
   const paid = subscription({
-    members: [member({ payments: [{ amount: 12.5, date: '2026-03-01', charge: null }] })]
+    members: [member({ payments: [{ id: null, amount: 12.5, date: '2026-03-01', charge: null }] })]
   })
   expect(debtOf(paid, '2026-03-15')).toBe(2.5)
   expect(debtOf(paid, '2026-02-15')).toBe(-2.5)
@@ -87,7 +88,7 @@ test('marca cada mes como pagado, a medias o pendiente', () => {
   const statuses = (paid: number[]) =>
     memberCharges(
       subscription(),
-      member({ payments: paid.map((amount) => ({ amount, date: '2026-04-01', charge: null })) }),
+      member({ payments: paid.map((amount) => ({ id: null, amount, date: '2026-04-01', charge: null })) }),
       '2026-04-15'
     ).map(({ date, pending }) => [date, pending])
   expect(statuses([])).toEqual([
@@ -118,7 +119,7 @@ test('se puede marcar un cobro concreto en todos los ciclos', () => {
     const pay = (amount: number) =>
       memberCharges(
         item,
-        member({ since: billingDate, payments: [{ amount, date: today, charge: dates[1] }] }),
+        member({ since: billingDate, payments: [{ id: null, amount, date: today, charge: dates[1] }] }),
         today
       )
     // Solo se marca el del medio: ni el anterior ni el siguiente.
@@ -138,9 +139,9 @@ test('se puede marcar un cobro concreto en todos los ciclos', () => {
 
 test('lo pendiente de los cobros suma siempre la deuda', () => {
   const payments = [
-    { amount: 5, date: '2026-04-01', charge: '2026-03-10' },
+    { id: null, amount: 5, date: '2026-04-01', charge: '2026-03-10' },
     // El cobro indicado ya no existe: cuenta como un pago sin cobro.
-    { amount: 3, date: '2026-04-01', charge: '2020-01-01' }
+    { id: null, amount: 3, date: '2026-04-01', charge: '2020-01-01' }
   ]
   const charges = memberCharges(subscription(), member({ payments }), '2026-04-15')
   expect(charges.map(({ pending }) => pending)).toEqual([5, 0, 5, 2])
@@ -214,11 +215,11 @@ test('junta lo que debe cada persona entre sus suscripciones', () => {
           carried: [{ date: '2025-12-10', amount: 30 }],
           carriedUntil: '2026-01-01'
         }),
-        member({ id: 'z', name: 'Eva', share: 1, payments: [{ amount: 9, date: '2026-01-01', charge: null }] })
+        member({ id: 'z', name: 'Eva', share: 1, payments: [{ id: null, amount: 9, date: '2026-01-01', charge: null }] })
       ]
     })
   ]
-  const people = peopleDebts(items, '2026-01-31')
+  const people = peopleDebts(items, [], '2026-01-31')
   expect(people.map(({ name, total }) => [name, total])).toEqual([
     ['Luis', 30],
     ['Ana', 7],
@@ -227,7 +228,7 @@ test('junta lo que debe cada persona entre sus suscripciones', () => {
   expect(totalOwed(items, '2026-01-31')).toBe(37)
   expect(debtSummary(people)).toEqual({
     total: 37,
-    title: `Te deben ${formatMoney(37)} de suscripciones`,
+    title: `Te deben ${formatMoney(37)}`,
     detail: `Luis: ${formatMoney(30)} · Ana: ${formatMoney(7)}`
   })
   expect(debtSummary(people.slice(2))).toBeNull()

@@ -1,4 +1,6 @@
-import { memberCharges, memberDebt } from '@shared/debts'
+import { useState } from 'react'
+import { isCovered, paymentIncome } from '@shared/charges'
+import { memberCharges, memberDebt, uncoveredPayments } from '@shared/debts'
 import { localDate } from '@shared/event-dates'
 import {
   debtPaymentSchema,
@@ -32,10 +34,14 @@ export function DebtPaymentDialog({
   charge,
   onClose
 }: DebtPaymentDialogProps) {
-  const { reload } = useMoney()
+  const { transactions, reload } = useMoney()
+  // El mismo en cada intento: si falla a medias, reintentar no lo duplica.
+  const [newId] = useState(() => crypto.randomUUID())
   const payment = index === undefined ? undefined : member.payments[index]
   const debt = memberDebt(subscription, member)
   const charges = memberCharges(subscription, member)
+  const savedIncome =
+    payment?.id && transactions.find((item) => item.source === `payment:${payment.id}`)
   const pending = charge ? charges.find(({ date }) => date === charge)!.pending : debt
   const chargeOptions = Object.fromEntries([
     ['', 'Lo más antiguo pendiente'],
@@ -44,6 +50,7 @@ export function DebtPaymentDialog({
       .map(({ date }) => [date, formatChargeDate(date)])
   ])
 
+  /** El ingreso se guarda antes: si algo falla, reintentar completa lo que falte. */
   const save = async (payments: DebtPayment[]) => {
     const { id, createdAt: _created, updatedAt: _updated, ...input } = subscription
     await moneyRepository.subscriptions.update(id, {
@@ -60,16 +67,40 @@ export function DebtPaymentDialog({
       title={`${payment ? 'Editar pago' : 'Apuntar pago'} de ${member.name}`}
       schema={debtPaymentSchema}
       removeLabel={payment && `Pago de ${formatMoney(payment.amount)}`}
-      onSave={(input) =>
-        save(
-          (index === undefined
-            ? [...member.payments, input]
-            : member.payments.with(index, input)
-          ).sort((a, b) => b.date.localeCompare(a.date))
-        )
-      }
+      onSave={async (input) => {
+        const next = { ...input, id: payment ? payment.id : newId }
+        const payments = (
+          index === undefined ? [...member.payments, next] : member.payments.with(index, next)
+        ).toSorted((a, b) => b.date.localeCompare(a.date))
+        // Lo que ya entró como ingreso el día del cobro no se apunta otra vez.
+        const amount =
+          uncoveredPayments(
+            subscription,
+            { ...member, payments },
+            isCovered(transactions, subscription.id, member.id)
+          ).get(next.id ?? '') ?? 0
+        const income = paymentIncome(subscription, member, { ...next, amount })
+        if (income) {
+          const current = payment ? transactions : await moneyRepository.transactions.list()
+          const saved = current.find((item) => item.source === income.source)
+          if (saved && amount > 0) {
+            const { id, createdAt: _created, updatedAt: _updated, ...rest } = saved
+            await moneyRepository.transactions.update(id, { ...rest, amount, date: income.date })
+          } else if (saved) {
+            await moneyRepository.transactions.remove(saved.id)
+          } else if (amount > 0) {
+            await moneyRepository.transactions.create(income)
+          }
+        }
+        await save(payments)
+      }}
+      removeNote={savedIncome ? 'También se borrará de tus ingresos.' : undefined}
       onRemove={
-        index === undefined ? undefined : () => save(member.payments.toSpliced(index, 1))
+        payment &&
+        (async () => {
+          if (savedIncome) await moneyRepository.transactions.remove(savedIncome.id)
+          await save(member.payments.toSpliced(index!, 1))
+        })
       }
       onClose={onClose}
     >

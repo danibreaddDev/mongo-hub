@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { debtSummary, nextDebtNotice, peopleDebts, type DebtNotice } from '@shared/debts'
 import { localDate } from '@shared/event-dates'
 import { paymentReminders, remindersByAccount } from '@shared/money'
-import { moneyRepository } from './repository'
+import { loadMoney } from './load-money'
 
 const CHECK_EVERY = 60 * 60 * 1000
 const STORAGE_KEY = 'payment-notice'
@@ -11,7 +11,7 @@ const DEBT_KEY = 'debt-notice'
 
 /**
  * Notificaciones del sistema: próximos cobros, una vez al día por cuenta, y lo que te deben,
- * cuando aumenta y cada semana mientras siga pendiente.
+ * cuando aumenta y cada semana mientras siga pendiente. De paso apunta los cobros del día.
  */
 export function PaymentNotifier() {
   const navigate = useNavigate()
@@ -28,7 +28,7 @@ export function PaymentNotifier() {
     }
 
     const check = async () => {
-      const subscriptions = await moneyRepository.subscriptions.list()
+      const { subscriptions, transactions } = await loadMoney()
       const groups = remindersByAccount(paymentReminders(subscriptions))
       if (stopped) return
       for (const { account, title, detail } of groups) {
@@ -38,7 +38,7 @@ export function PaymentNotifier() {
         notify(key, title, detail, '/monetario/suscripciones')
       }
 
-      const debts = debtSummary(peopleDebts(subscriptions))
+      const debts = debtSummary(peopleDebts(subscriptions, transactions))
       const last = JSON.parse(localStorage.getItem(DEBT_KEY) ?? 'null') as DebtNotice | null
       const { due, notice } = nextDebtNotice(last, debts?.total ?? 0)
       localStorage.setItem(DEBT_KEY, JSON.stringify(notice))

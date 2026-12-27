@@ -21,7 +21,7 @@ import { moneyRepository } from './repository'
 import { SubscriptionDialog } from './SubscriptionDialog'
 
 export function SubscriptionsPage() {
-  const { subscriptions } = useMoney()
+  const { subscriptions, transactions } = useMoney()
   const [editing, setEditing] = useState<Subscription | 'new' | null>(null)
 
   const active = subscriptions
@@ -32,7 +32,7 @@ export function SubscriptionsPage() {
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
 
   const mine = active.map((item) => ({ ...item, amount: item.amount - sharesOf(item.members) }))
-  const debts = debtSummary(peopleDebts(subscriptions))
+  const debts = debtSummary(peopleDebts(subscriptions, transactions))
 
   return (
     <>

@@ -13,11 +13,16 @@ export const localDate = (now = new Date()): string =>
 
 const lastDay = (event: EventDates): string => event.endDate ?? event.date
 
-const nextDay = (date: string): string => {
+/** La fecha que cae tantos días después, o antes si son negativos. */
+export const shiftDay = (date: string, days: number): string => {
   const day = new Date(date)
-  day.setUTCDate(day.getUTCDate() + 1)
+  day.setUTCDate(day.getUTCDate() + days)
   return day.toISOString().slice(0, 10)
 }
+
+export const later = (a: string, b: string): string => (a > b ? a : b)
+
+const nextDay = (date: string): string => shiftDay(date, 1)
 
 /**
  * Un evento está completado cuando ya ha pasado su último día; el de hoy aún es próximo.

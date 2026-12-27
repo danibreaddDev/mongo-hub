@@ -140,7 +140,25 @@ const MIGRATIONS = [
     updated_at TEXT NOT NULL
   );
   `,
-  `ALTER TABLE money_subscriptions ADD COLUMN members TEXT NOT NULL DEFAULT '[]'`
+  `ALTER TABLE money_subscriptions ADD COLUMN members TEXT NOT NULL DEFAULT '[]'`,
+  `
+  ALTER TABLE money_transactions ADD COLUMN source TEXT;
+  CREATE UNIQUE INDEX money_transactions_source ON money_transactions (source);
+  ALTER TABLE money_subscriptions ADD COLUMN recorded_until TEXT;
+  `,
+  `
+  ALTER TABLE money_transactions ADD COLUMN repeat TEXT
+    CHECK (repeat IN ('weekly', 'monthly', 'quarterly', 'biannual', 'yearly'));
+  ALTER TABLE money_transactions ADD COLUMN repeat_from TEXT;
+  `,
+  `
+  ALTER TABLE money_transactions ADD COLUMN debtor TEXT;
+  ALTER TABLE money_transactions ADD COLUMN debt_amount REAL CHECK (debt_amount > 0);
+  `,
+  `
+  ALTER TABLE money_transactions ADD COLUMN repeat_amount REAL CHECK (repeat_amount > 0);
+  ALTER TABLE money_transactions ADD COLUMN repeat_amounts TEXT NOT NULL DEFAULT '{}';
+  `
 ]
 
 export function openDatabase(path: string): DatabaseSync {
