@@ -6,12 +6,14 @@ import {
   memberCharges,
   nextCharge,
   peopleDebts,
+  type ExpenseDebt,
   type MemberCharge
 } from '@shared/debts'
 import { formatDate } from '@shared/fields'
 import { BILLING_CYCLES, formatMoney, type Member, type Subscription } from '@shared/money'
 import { formatChargeDate } from './charge-date'
 import { DebtPaymentDialog } from './DebtPaymentDialog'
+import { ExpenseDebtDialog } from './ExpenseDebtDialog'
 import { useMoney } from './MoneyLayout'
 
 const debtText = (debt: number): string =>
@@ -34,23 +36,26 @@ const chargeText = ({ amount, pending }: MemberCharge): string => {
   return pending < amount ? `Faltan ${formatMoney(pending)}` : 'Pendiente'
 }
 
-/** Cobros que se ven sin desplegar el resto. */
+/** Cobros que se ven, al mostrar también lo pagado, sin desplegar el resto. */
 const RECENT = 6
 
-/** Los cobros de una persona, cada uno pagado o pendiente. */
+/** Los cobros pendientes de una persona y, si se pide, también los pagados. */
 function Charges({
   subscription,
   member,
+  settled,
   onPay
 }: {
   subscription: Subscription
   member: Member
+  settled: boolean
   onPay: (charge: string) => void
 }) {
   const [all, setAll] = useState(false)
   const charges = memberCharges(subscription, member)
-  // Lo pendiente se ve siempre, aunque sea antiguo.
-  const visible = charges.filter((charge, index) => all || index < RECENT || charge.pending > 0)
+  const visible = charges.filter(
+    (charge, index) => charge.pending > 0 || (settled && (all || index < RECENT))
+  )
   if (charges.length === 0) return <p className="hint">Aún no ha habido ningún cobro.</p>
   return (
     <div className="charges">
@@ -77,7 +82,7 @@ function Charges({
           </li>
         ))}
       </ul>
-      {visible.length < charges.length && (
+      {settled && visible.length < charges.length && (
         <button className="link" onClick={() => setAll(true)}>
           Ver los {charges.length} cobros
         </button>
@@ -87,15 +92,22 @@ function Charges({
 }
 
 export function DebtsPage() {
-  const { subscriptions } = useMoney()
+  const { subscriptions, transactions } = useMoney()
   const [editing, setEditing] = useState<{
     subscription: Subscription
     member: Member
     index?: number
     charge?: string
   } | null>(null)
-  const people = peopleDebts(subscriptions)
-  const summary = debtSummary(people)
+  const [paying, setPaying] = useState<ExpenseDebt | null>(null)
+  const [settled, setSettled] = useState(false)
+  const all = peopleDebts(subscriptions, transactions)
+  const summary = debtSummary(all)
+  const people = settled ? all : all.filter((person) => person.total > 0)
+  const hasSettled = all.some(
+    ({ total, items }) =>
+      total <= 0 || items.some(({ debt, member }) => debt === 0 || member.payments.length > 0)
+  )
 
   return (
     <>
@@ -103,21 +115,28 @@ export function DebtsPage() {
         <h1>Te deben</h1>
       </header>
 
-      {people.length === 0 ? (
-        <div className="empty">
-          <h2>No compartes ninguna suscripción</h2>
-          <p>
-            Abre una en <Link to="../suscripciones" relative="path">Suscripciones</Link> y añade a
-            las personas que la pagan contigo para saber cuánto te debe cada una.
-          </p>
-        </div>
-      ) : (
+      {summary ? (
         <dl className="money-totals">
           <div>
             <dt>Total pendiente</dt>
-            <dd>{formatMoney(summary?.total ?? 0)}</dd>
+            <dd>{formatMoney(summary.total)}</dd>
           </div>
         </dl>
+      ) : (
+        <div className="empty">
+          <h2>Nadie te debe nada</h2>
+          <p>
+            Para apuntar una deuda, añade un gasto en{' '}
+            <Link to="../movimientos" relative="path">
+              Ingresos y gastos
+            </Link>{' '}
+            y escribe quién te lo debe, o añade personas a una de tus{' '}
+            <Link to="../suscripciones" relative="path">
+              Suscripciones
+            </Link>
+            .
+          </p>
+        </div>
       )}
 
       {people.map((person) => (
@@ -129,52 +148,85 @@ export function DebtsPage() {
             </strong>
           </div>
           <ul className="debts">
-            {person.items.map(({ subscription, member, debt }) => (
-              <li key={`${subscription.id}-${member.id}`}>
+            {person.expenses.map((expense) => (
+              <li key={expense.transaction.id}>
                 <div>
-                  <strong>{subscription.name}</strong>
-                  <small>{termsText(subscription, member)}</small>
+                  <strong>{expense.transaction.concept}</strong>
+                  <small>
+                    {[
+                      `Gasto del ${formatDate(expense.transaction.date)}`,
+                      expense.transaction.category
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
                 </div>
-                <b>{debtText(debt)}</b>
+                <b>{debtText(expense.debt)}</b>
                 <button
-                  className={debt > 0 ? 'primary' : 'secondary'}
-                  aria-label={`Apuntar pago de ${member.name} por ${subscription.name}`}
-                  onClick={() => setEditing({ subscription, member })}
+                  className={expense.debt > 0 ? 'primary' : 'secondary'}
+                  aria-label={`Apuntar pago de ${person.name} por ${expense.transaction.concept}`}
+                  onClick={() => setPaying(expense)}
                 >
                   Apuntar pago
                 </button>
-                <Charges
-                  subscription={subscription}
-                  member={member}
-                  onPay={(charge) => setEditing({ subscription, member, charge })}
-                />
-                {member.payments.length > 0 && (
-                  <details>
-                    <summary>
-                      Pagos ({member.payments.length}), el último el{' '}
-                      {formatDate(member.payments[0]!.date)}
-                    </summary>
-                    <ul>
-                      {member.payments.map((payment, index) => (
-                        <li key={index}>
-                          <button
-                            className="link"
-                            onClick={() => setEditing({ subscription, member, index })}
-                          >
-                            {formatDate(payment.date)}: {formatMoney(payment.amount)}
-                            {payment.charge && ` (cobro del ${formatChargeDate(payment.charge)})`}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
               </li>
             ))}
+            {person.items
+              .filter(({ debt }) => settled || debt !== 0)
+              .map(({ subscription, member, debt }) => (
+                <li key={`${subscription.id}-${member.id}`}>
+                  <div>
+                    <strong>{subscription.name}</strong>
+                    <small>{termsText(subscription, member)}</small>
+                  </div>
+                  <b>{debtText(debt)}</b>
+                  <button
+                    className={debt > 0 ? 'primary' : 'secondary'}
+                    aria-label={`Apuntar pago de ${member.name} por ${subscription.name}`}
+                    onClick={() => setEditing({ subscription, member })}
+                  >
+                    Apuntar pago
+                  </button>
+                  <Charges
+                    subscription={subscription}
+                    member={member}
+                    settled={settled}
+                    onPay={(charge) => setEditing({ subscription, member, charge })}
+                  />
+                  {settled && member.payments.length > 0 && (
+                    <details>
+                      <summary>
+                        Pagos ({member.payments.length}), el último el{' '}
+                        {formatDate(member.payments[0]!.date)}
+                      </summary>
+                      <ul>
+                        {member.payments.map((payment, index) => (
+                          <li key={index}>
+                            <button
+                              className="link"
+                              onClick={() => setEditing({ subscription, member, index })}
+                            >
+                              {formatDate(payment.date)}: {formatMoney(payment.amount)}
+                              {payment.charge && ` (cobro del ${formatChargeDate(payment.charge)})`}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </li>
+              ))}
           </ul>
         </section>
       ))}
 
+      {hasSettled && (
+        <button className="link" onClick={() => setSettled(!settled)}>
+          {settled ? 'Ver solo lo pendiente' : 'Ver también lo ya pagado'}
+        </button>
+      )}
+
+      {paying && <ExpenseDebtDialog {...paying} onClose={() => setPaying(null)} />}
       {editing && <DebtPaymentDialog {...editing} onClose={() => setEditing(null)} />}
     </>
   )

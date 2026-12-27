@@ -8,6 +8,9 @@
   --accent: light-dark(#0b5f73, #7fd0e0);
   --on-accent: light-dark(#ffffff, #0c1f24);
   --danger: light-dark(#a92b22, #ff9c92);
+  /* Ingresos y gastos en los gráficos: se distinguen también con daltonismo. */
+  --chart-income: light-dark(#007fa8, #2f9db5);
+  --chart-expense: light-dark(#c2571f, #d9703a);
   --radius: 6px;
 
   font-family: 'Archivo Variable', system-ui, sans-serif;
@@ -1194,6 +1197,16 @@ main > .page-header + section {
 .money-totals .negative {
   color: var(--danger);
 }
+.money-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+  gap: 28px;
+  margin-top: 16px;
+}
+.money-columns h3 {
+  margin: 0 0 10px;
+}
 .money-list {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1239,6 +1252,215 @@ main > .page-header + section {
   text-align: right;
 }
 
+.money-list .planned :is(strong, b) {
+  color: var(--muted);
+}
+
+/* Resumen del año */
+.month.year h2 {
+  min-width: 70px;
+}
+.year-chart,
+.year-table,
+.category-bars {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.year-chart {
+  margin: 16px 0 28px;
+  padding: 16px;
+}
+.year-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 20px;
+  color: var(--muted);
+}
+.year-chart figcaption i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+:is(.year-chart, .category-bars) .income {
+  --fill: var(--chart-income);
+}
+:is(.year-chart, .category-bars) .expense {
+  --fill: var(--chart-expense);
+}
+.year-chart i,
+.bar > div,
+.category-bars div > div {
+  background: var(--fill);
+}
+.year-chart .planned {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--fill, var(--muted)) 0 2px,
+    transparent 2px 5px
+  );
+}
+.plot {
+  position: relative;
+  height: 240px;
+  margin: 0 0 26px 76px;
+}
+.gridline {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--line);
+}
+.gridline span {
+  position: absolute;
+  right: 100%;
+  padding-right: 10px;
+  color: var(--muted);
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.plot ul {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+}
+.plot li {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+.plot li:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.plot li > span {
+  position: absolute;
+  top: calc(100% + 6px);
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(34%, 22px);
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+}
+.bar > div {
+  flex-basis: 0;
+}
+.chart-tip {
+  position: absolute;
+  top: 0;
+  left: calc((var(--month) + 1) * 100% / 12 + 6px);
+  z-index: 1;
+  width: max-content;
+  max-width: calc(50% - 6px);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  pointer-events: none;
+}
+.chart-tip.left {
+  right: calc((12 - var(--month)) * 100% / 12 + 6px);
+  left: auto;
+}
+.chart-tip strong {
+  display: block;
+}
+.chart-tip strong::first-letter {
+  text-transform: uppercase;
+}
+.chart-tip p {
+  color: var(--muted);
+}
+.chart-tip b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.chart-tip i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.category-bars {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+.category-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  overflow-wrap: anywhere;
+}
+.category-bars span + span {
+  color: var(--muted);
+}
+.category-bars b {
+  color: var(--ink);
+}
+.category-bars li > div {
+  grid-column: 1 / -1;
+}
+.category-bars div > div {
+  height: 8px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+.fixed-income {
+  margin-top: 28px;
+}
+.fixed-income h3 {
+  margin: 0 0 10px;
+}
+.year-table {
+  width: 100%;
+  margin-top: 28px;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.year-table caption {
+  margin-bottom: 10px;
+  font-size: 1.17em;
+  font-weight: 700;
+  text-align: left;
+}
+.year-table :is(th, td) {
+  padding: 8px 16px;
+  text-align: right;
+}
+.year-table th:first-child {
+  text-align: left;
+}
+.year-table thead th {
+  color: var(--muted);
+  font-weight: 400;
+}
+.year-table tbody :is(th, td) {
+  border-top: 1px solid var(--line);
+}
+.year-table a {
+  display: inline-block;
+}
+.year-table a::first-letter {
+  text-transform: uppercase;
+}
+.year-table .negative {
+  color: var(--danger);
+}
+
 /* Suscripciones compartidas */
 .notice a {
   font-weight: 600;
@@ -1261,6 +1483,9 @@ main > .page-header + section {
 }
 .person .section-header {
   margin-bottom: 10px;
+}
+.person + .link {
+  margin-top: 20px;
 }
 .owes {
   color: var(--danger);

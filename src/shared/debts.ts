@@ -1,4 +1,4 @@
-import { localDate } from './event-dates'
+import { later, localDate, shiftDay } from './event-dates'
 import {
   daysBetween,
   formatMoney,
@@ -7,6 +7,7 @@ import {
   sumAmounts,
   type Member,
   type MemberShare,
+  type Transaction,
   type Subscription,
   type SubscriptionInput
 } from './money'
@@ -14,14 +15,6 @@ import {
 type Terms = Pick<Subscription, 'billingDate' | 'cycle' | 'status'>
 
 const cents = (value: number): number => Math.round(value * 100) / 100
-
-const shiftDay = (date: string, days: number): string => {
-  const day = new Date(date)
-  day.setUTCDate(day.getUTCDate() + days)
-  return day.toISOString().slice(0, 10)
-}
-
-const later = (a: string, b: string): string => (a > b ? a : b)
 
 /** Lo que le ha tocado en cada cobro hasta hoy, lo haya pagado o no. Del más antiguo al último. */
 function sharesBy(terms: Terms, member: Member, today: string): MemberShare[] {
@@ -64,6 +57,31 @@ export function memberCharges(terms: Terms, member: Member, today = localDate())
     charge.pending = cents(charge.pending - used)
   }
   return charges.reverse()
+}
+
+/**
+ * Qué parte de cada pago cubre cobros que no cuentan ya como ingreso (covered). Lo que se paga por
+ * adelantado tampoco suma: su cobro entrará como ingreso cuando llegue.
+ */
+export function uncoveredPayments(
+  terms: Terms,
+  member: Member,
+  covered: (date: string) => boolean,
+  today = localDate()
+): Map<string, number> {
+  const pendingWith = (payments: Member['payments']): number =>
+    sumAmounts(
+      memberCharges(terms, { ...member, payments }, today)
+        .filter(({ date }) => !covered(date))
+        .map(({ pending }) => ({ amount: pending }))
+    )
+  const payments = member.payments.toSorted((a, b) => a.date.localeCompare(b.date))
+  const parts = new Map<string, number>()
+  payments.forEach(({ id }, index) => {
+    const part = pendingWith(payments.slice(0, index)) - pendingWith(payments.slice(0, index + 1))
+    if (id) parts.set(id, cents(Math.max(part, 0)))
+  })
+  return parts
 }
 
 /** Próximo cobro en el que le toca pagar, o null si ya no participa. El de hoy ya está contado. */
@@ -115,31 +133,69 @@ export interface PersonDebt {
   name: string
   total: number
   items: { subscription: Subscription; member: Member; debt: number }[]
+  /** Gastos sueltos que aún debe. */
+  expenses: ExpenseDebt[]
+}
+
+export interface ExpenseDebt {
+  transaction: Transaction
+  debt: number
+}
+
+/** Gastos sin pagar del todo por quien los debe. Los pagos son los ingresos que salen de ellos. */
+export function expenseDebts(transactions: Transaction[]): ExpenseDebt[] {
+  const paid = new Map<string, number>()
+  for (const { source, amount } of transactions) {
+    const [kind, id] = source?.split(':') ?? []
+    if (kind === 'debt' && id) paid.set(id, cents((paid.get(id) ?? 0) + amount))
+  }
+  return transactions
+    .filter(({ type, debtor }) => type === 'expense' && debtor)
+    .map((transaction) => ({
+      transaction,
+      debt: cents(
+        (transaction.debtAmount ?? transaction.amount) - (paid.get(transaction.id) ?? 0)
+      )
+    }))
+    .filter(({ debt }) => debt !== 0)
 }
 
 const personKey = (name: string): string => name.trim().toLocaleLowerCase('es')
 
-/** Lo que debe cada persona entre todas las suscripciones, de más a menos. Se unen por nombre. */
-export function peopleDebts(subscriptions: Subscription[], today = localDate()): PersonDebt[] {
+/** Lo que debe cada persona entre suscripciones y gastos, de más a menos. Se unen por nombre. */
+export function peopleDebts(
+  subscriptions: Subscription[],
+  transactions: Transaction[],
+  today = localDate()
+): PersonDebt[] {
   const people = new Map<string, PersonDebt>()
+  const personOf = (name: string): PersonDebt => {
+    const key = personKey(name)
+    const person = people.get(key) ?? { name, total: 0, items: [], expenses: [] }
+    people.set(key, person)
+    return person
+  }
   for (const subscription of subscriptions) {
     for (const member of subscription.members) {
-      const key = personKey(member.name)
-      const person = people.get(key) ?? { name: member.name, total: 0, items: [] }
+      const person = personOf(member.name)
       const debt = memberDebt(subscription, member, today)
       person.items.push({ subscription, member, debt })
       person.total = cents(person.total + debt)
-      people.set(key, person)
     }
+  }
+  for (const expense of expenseDebts(transactions)) {
+    const person = personOf(expense.transaction.debtor!)
+    person.expenses.push(expense)
+    person.total = cents(person.total + expense.debt)
   }
   return [...people.values()].sort(
     (a, b) => b.total - a.total || a.name.localeCompare(b.name, 'es')
   )
 }
 
-/** Suma de lo que deben, sin descontar a quien ha pagado de más. */
+/** Suma de lo que deben por suscripciones, sin descontar a quien ha pagado de más. */
 export const totalOwed = (subscriptions: Subscription[], today = localDate()): number =>
-  sumOwed(peopleDebts(subscriptions, today))
+  sumOwed(peopleDebts(subscriptions, [], today))
 
 const sumOwed = (people: PersonDebt[]): number =>
   sumAmounts(people.map((person) => ({ amount: Math.max(person.total, 0) })))
@@ -153,7 +209,7 @@ export function debtSummary(
   const total = sumOwed(owing)
   return {
     total,
-    title: `Te deben ${formatMoney(total)} de suscripciones`,
+    title: `Te deben ${formatMoney(total)}`,
     detail: owing.map((person) => `${person.name}: ${formatMoney(person.total)}`).join(' · ')
   }
 }

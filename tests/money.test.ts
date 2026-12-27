@@ -25,6 +25,7 @@ const subscription = (fields: Partial<Subscription> = {}): Subscription => ({
   reminderDays: 3,
   status: 'active',
   readyFor: null,
+  recordedUntil: null,
   members: [],
   notes: null,
   createdAt: '',
@@ -130,7 +131,9 @@ test('guarda y recupera movimientos y suscripciones', async () => {
       status: 'active'
     })
     expect(input.reminderDays).toBe(3)
-    const transactions = createSqliteStore(db, 'money_transactions', transactionSchema)
+    const transactions = createSqliteStore(db, 'money_transactions', transactionSchema, [
+      'repeatAmounts'
+    ])
     const subscriptions = createSqliteStore(db, 'money_subscriptions', subscriptionSchema, [
       'members'
     ])

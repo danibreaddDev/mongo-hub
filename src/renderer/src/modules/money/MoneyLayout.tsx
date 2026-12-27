@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router'
 import type { Subscription, Transaction } from '@shared/money'
 import { supabase } from '../../session/supabase'
-import { moneyRepository } from './repository'
+import { loadMoney } from './load-money'
 
 interface MoneyData {
   /** Del más reciente al más antiguo. */
@@ -30,10 +30,7 @@ export function MoneyLayout() {
 
   const reload = useCallback(async () => {
     try {
-      const [transactions, subscriptions] = await Promise.all([
-        moneyRepository.transactions.list(),
-        moneyRepository.subscriptions.list()
-      ])
+      const { transactions, subscriptions } = await loadMoney()
       setData({
         // Los del mismo día conservan el orden en que se apuntaron.
         transactions: transactions.sort((a, b) => b.date.localeCompare(a.date)),

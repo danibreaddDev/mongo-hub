@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { localDate } from './event-dates'
-import { isoDate, optionalDate, optionalNumber, optionalText, requiredText } from './fields'
+import { blankToNull, isoDate, optionalDate, optionalNumber, optionalText, requiredText } from './fields'
 import type { CollectionStore, Stored } from './store'
 
 const AMOUNT_MESSAGE = 'Escribe un importe mayor que 0, con dos decimales como mucho'
@@ -15,13 +15,16 @@ export const parseAmount = (value: unknown): unknown => {
   return /^\d+([.,]\d{1,2})?$/.test(text) ? Number(text.replace(',', '.')) : NaN
 }
 
+const positiveAmount = z
+  .number({ error: AMOUNT_MESSAGE })
+  .positive(AMOUNT_MESSAGE)
+  .max(9_999_999, 'El importe es demasiado grande')
+
 /** Importe en euros, siempre positivo. */
-const amount = z.preprocess(
-  parseAmount,
-  z
-    .number({ error: AMOUNT_MESSAGE })
-    .positive(AMOUNT_MESSAGE)
-    .max(9_999_999, 'El importe es demasiado grande')
+export const amount = z.preprocess(parseAmount, positiveAmount)
+const optionalAmount = z.preprocess(
+  (value) => parseAmount(blankToNull(value)),
+  positiveAmount.nullable()
 )
 
 export const TRANSACTION_TYPES = ['expense', 'income'] as const
@@ -30,15 +33,6 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   expense: 'Gasto',
   income: 'Ingreso'
 }
-
-export const transactionSchema = z.object({
-  type: z.enum(TRANSACTION_TYPES, 'Elige un tipo'),
-  amount,
-  concept: requiredText('Escribe el concepto'),
-  date: isoDate,
-  category: optionalText(),
-  notes: optionalText(5000)
-})
 
 /** Cada cuánto se cobra, en meses o en días. */
 export const BILLING_CYCLES = {
@@ -50,6 +44,34 @@ export const BILLING_CYCLES = {
 } satisfies Record<string, { label: string } & ({ days: number } | { months: number })>
 export type BillingCycle = keyof typeof BILLING_CYCLES
 const CYCLES = Object.keys(BILLING_CYCLES) as [BillingCycle, ...BillingCycle[]]
+
+const transactionFields = z.object({
+  type: z.enum(TRANSACTION_TYPES, 'Elige un tipo'),
+  amount,
+  concept: requiredText('Escribe el concepto'),
+  date: isoDate,
+  category: optionalText(),
+  /** Cobro o pago de una suscripción del que sale; null si se apuntó a mano. No se repite. */
+  source: optionalText(),
+  /** Cada cuánto se repite. Solo lo lleva el último: al apuntarse el siguiente, pasa a ese. */
+  repeat: z.preprocess(blankToNull, z.enum(CYCLES, 'Elige una opción').nullable()),
+  /** Desde qué fecha se cuentan las repeticiones; null si es la del propio movimiento. */
+  repeatFrom: optionalDate,
+  /** El importe habitual, si el de esta vez es distinto; null si es el mismo. */
+  repeatAmount: optionalAmount,
+  /** Importes distintos de fechas que aún no han llegado; las claves son las de repeatKey. */
+  repeatAmounts: z.preprocess((value) => value ?? {}, z.record(z.string(), positiveAmount)),
+  /** Quién te debe este gasto, si te lo debe alguien. */
+  debtor: optionalText(),
+  /** Cuánto te debe; null si es el importe entero. */
+  debtAmount: optionalAmount,
+  notes: optionalText(5000)
+})
+
+export const transactionSchema = transactionFields.refine(
+  ({ amount, debtAmount }) => (debtAmount ?? 0) <= amount,
+  { path: ['debtAmount'], message: 'No puede deberte más de lo que ha costado' }
+)
 
 export const ACCOUNTS = ['revolut', 'bank', 'paypal', 'other'] as const
 export type Account = (typeof ACCOUNTS)[number]
@@ -73,6 +95,8 @@ export const DEFAULT_REMINDER_DAYS = 3
 const memberShareSchema = z.object({ amount, date: isoDate })
 
 export const debtPaymentSchema = z.object({
+  /** Para encontrar su ingreso; los pagos antiguos no lo tienen. */
+  id: optionalText(),
   amount,
   date: isoDate,
   /** Fecha del cobro que paga; sin ella, cubre lo más antiguo que esté pendiente. */
@@ -117,6 +141,8 @@ export const subscriptionSchema = z
     status: z.enum(SUBSCRIPTION_STATUSES, 'Elige un estado'),
     /** Cobro para el que ya está el dinero listo: de ese no se avisa más. */
     readyFor: optionalDate,
+    /** Hasta qué día están apuntados sus cobros como gasto. */
+    recordedUntil: optionalDate,
     /** Personas con las que se comparte, sin contarme a mí. */
     members: memberList,
     notes: optionalText(5000)

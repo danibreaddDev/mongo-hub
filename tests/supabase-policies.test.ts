@@ -153,6 +153,17 @@ test('los datos monetarios solo los ve su dueño', async () => {
   }
 })
 
+test('un cobro no se puede apuntar dos veces, pero cada usuario tiene los suyos', async () => {
+  const insert = `insert into money_transactions (type, amount, concept, date, source)
+                  values ('expense', 5, 'Series', '2026-12-10', $1)`
+  await as(ANA, insert, ['charge:a:2026-12-10'])
+  await expect(as(ANA, insert, ['charge:a:2026-12-10'])).rejects.toThrow('unique constraint')
+  await as(LUIS, insert, ['charge:a:2026-12-10'])
+  // Los apuntados a mano no tienen origen y se pueden repetir.
+  await as(ANA, insert, [null])
+  await as(ANA, insert, [null])
+})
+
 test('las canciones conservan su orden', async () => {
   const songs = [
     { title: 'Segunda pista', rating: 5 },

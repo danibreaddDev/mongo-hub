@@ -72,7 +72,18 @@ y con qué frecuencia lo voy a usar.
 - [x] Ejecutar en Supabase la migración `20261227220000_money.sql`
 - [x] Suscripciones compartidas: lo que debe cada persona, cobro a cobro, con avisos
 - [x] Ejecutar en Supabase la migración `20261227230000_subscription_members.sql`
+- [x] Los cobros de suscripciones se apuntan como gasto y lo que pagan otras personas, como ingreso
+- [x] Ejecutar en Supabase la migración `20261227240000_subscription_charges.sql`
+- [x] Ingresos y gastos que se repiten, como la nómina
+- [x] Ejecutar en Supabase la migración `20261227250000_repeated_transactions.sql`
+- [x] Gastos que debe otra persona, y «Te deben» solo con lo pendiente
+- [x] Ejecutar en Supabase la migración `20261227260000_expense_debts.sql`
+- [x] Resumen del año: ingresos frente a gastos, mes a mes y por categoría
+- [x] Ingresos fijos en el resumen, con un importe distinto en cada mes si hace falta
+- [x] Ejecutar en Supabase la migración `20261227270000_repeat_amounts.sql`
+- [x] En las suscripciones compartidas, la parte de los demás entra como ingreso el día del cobro
 - [ ] Probar el módulo monetario con los datos reales
+- [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
 
 ## Ideas sin ordenar
@@ -126,7 +137,15 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-27 | El gestor se bloquea al salir de la página o tras 5 minutos sin usarlo | Que no quede abierto si me levanto del equipo |
 | 2026-12-27 | El próximo cobro de una suscripción se calcula desde la fecha de un cobro; no se guarda | Así no hay que actualizarlo a mano |
 | 2026-12-27 | Los avisos de cobro se juntan por cuenta y se quitan al marcar el dinero como listo | En Revolut se ingresa todo de una vez |
-| 2026-12-27 | Los cobros de suscripciones no se apuntan solos como gastos | La app no sabe si el cobro se ha hecho de verdad |
+| 2026-12-27 | ~~Los cobros de suscripciones no se apuntan solos como gastos~~ (cambiada el mismo día) | La app no sabe si el cobro se ha hecho de verdad |
 | 2026-12-27 | Las personas y sus pagos se guardan dentro de la suscripción; la deuda se calcula con los cobros | Se guarda todo de una vez y nadie tiene que sumar cada mes |
 | 2026-12-27 | Si cambia la parte de alguien o el ciclo, los cobros anteriores conservan su importe | Una subida de precio no debe cambiar lo que ya se debía |
 | 2026-12-27 | Las personas se unen por nombre entre suscripciones | Evita mantener una lista de contactos aparte |
+| 2026-12-27 | Los cobros de suscripciones se apuntan solos como gasto, por el importe completo, y lo que pagan otras personas entra como ingreso | Así el balance coincide con el banco. Si un cobro falla, se borra su gasto |
+| 2026-12-27 | Cada gasto automático se guarda con su importe y con el cobro del que sale | Una subida de precio no cambia los meses anteriores, y no se apunta dos veces |
+| 2026-12-27 | Los cobros futuros salen en cada mes como gasto previsto, pero no se guardan | Se calculan con la suscripción: si cambia o se cancela, no hay nada que corregir |
+| 2026-12-27 | En los movimientos que se repiten, solo el último guarda la repetición, y el siguiente lo copia | Un aumento vale desde ese mes sin cambiar los anteriores |
+| 2026-12-27 | La deuda va en el propio gasto, y sus pagos son los ingresos que salen de él | Lo pendiente se calcula: al borrar un ingreso equivocado, vuelve la deuda |
+| 2026-12-27 | El gráfico del resumen se hace con HTML y CSS, sin librería | Son unas barras: no compensa añadir una dependencia |
+| 2026-12-27 | Los importes distintos de meses futuros se guardan en el último movimiento, y pasan al siguiente al apuntarse | Un mes distinto no cambia el importe habitual de los demás |
+| 2026-12-27 | La parte de cada persona cuenta como ingreso el día del cobro, no el día que paga | El mes del cobro muestra el gasto real. Al pagar no se apunta otra vez, salvo cobros que no estaban como gasto |

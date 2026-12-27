@@ -62,14 +62,24 @@ la contraseña de tu cuenta: usa una larga que no uses en otro sitio.
 
 ## Módulo monetario
 
-- **Ingresos y gastos:** movimientos de cada mes, con categoría, totales y balance.
+- **Resumen:** ingresos frente a gastos de cada año, mes a mes y por categoría.
+- **Ingresos y gastos:** movimientos de cada mes, con categoría, totales y balance. Los que se repiten,
+  como la nómina, se apuntan solos cada semana, mes, trimestre, semestre o año, y cada fecha puede
+  tener su propio importe.
 - **Suscripciones:** importe, cada cuánto se cobran, próximo cobro y coste medio al mes y al año.
 - **Te deben:** en cada suscripción se puede añadir a quienes la pagan contigo, con su parte y desde
   cuándo. Se ve cada cobro (semanal, mensual, trimestral, semestral o anual) como pagado, a medias o
-  pendiente, y lo que debe cada persona entre todas.
+  pendiente, y lo que debe cada persona entre todas. Un gasto cualquiera también puede quedar como
+  deuda de alguien, entero o en parte. Solo se ve lo pendiente; lo ya pagado se puede desplegar.
 
 Los pagos se marcan en un cobro concreto o, si no se indica, cubren lo más antiguo. Llega una
 notificación cuando aumenta lo que te deben y, mientras siga pendiente, cada semana.
+
+El día de cada cobro se apunta solo un gasto por el importe completo y, si se comparte, un ingreso con
+la parte de cada persona, aunque aún no la haya pagado: así el balance del mes es lo que te cuesta a
+ti. Si la app lleva días cerrada, se ponen al día al abrirla. No se rellenan los cobros anteriores a
+dar de alta la suscripción. Los que faltan por llegar salen en cada mes como «Previsto», y cuentan en
+sus totales, hasta que se cancela la suscripción.
 
 Antes de cada cobro (3 días, o los que elijas) aparece un aviso en Suscripciones y una notificación
 de Windows al día. Los cobros de Revolut se juntan en un solo aviso con el total que hace falta; al

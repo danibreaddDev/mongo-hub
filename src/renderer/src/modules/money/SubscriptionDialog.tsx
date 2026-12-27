@@ -1,3 +1,4 @@
+import { recordingStart } from '@shared/charges'
 import { carryDebts, totalOwed } from '@shared/debts'
 import {
   ACCOUNT_LABELS,
@@ -42,10 +43,11 @@ export function SubscriptionDialog({ subscription, onClose }: SubscriptionDialog
           await moneyRepository.subscriptions.update(subscription.id, {
             ...input,
             members: carryDebts(subscription, input),
-            readyFor: sameMoney ? subscription.readyFor : null
+            readyFor: sameMoney ? subscription.readyFor : null,
+            recordedUntil: recordingStart(subscription, input.status)
           })
         } else {
-          await moneyRepository.subscriptions.create(input)
+          await moneyRepository.subscriptions.create({ ...input, recordedUntil: recordingStart() })
         }
         await reload()
       }}
@@ -110,6 +112,10 @@ export function SubscriptionDialog({ subscription, onClose }: SubscriptionDialog
             errors={errors}
           />
           <MembersField subscription={subscription} error={errors.members} />
+          <p className="hint wide">
+            A partir de hoy, cada cobro se apunta solo como gasto y la parte de cada persona, como
+            ingreso, en Ingresos y gastos.
+          </p>
           <NotesField label="Notas" name="notes" value={subscription?.notes} errors={errors} wide />
         </>
       )}
