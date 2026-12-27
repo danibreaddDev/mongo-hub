@@ -31,6 +31,22 @@ Hecha con Electron, React y TypeScript.
 Para probarlo sin móvil, define `MONGO_HUB_PHONE_DIR` con una carpeta que tenga dentro
 `Almacenamiento/DCIM/Camera`.
 
+## Módulo monetario
+
+- **Ingresos y gastos:** movimientos de cada mes, con categoría, totales y balance.
+- **Suscripciones:** importe, cada cuánto se cobran, próximo cobro y coste medio al mes y al año.
+- **Te deben:** en cada suscripción se puede añadir a quienes la pagan contigo, con su parte y desde
+  cuándo. Se ve cada cobro (semanal, mensual, trimestral, semestral o anual) como pagado, a medias o
+  pendiente, y lo que debe cada persona entre todas.
+
+Los pagos se marcan en un cobro concreto o, si no se indica, cubren lo más antiguo. Llega una
+notificación cuando aumenta lo que te deben y, mientras siga pendiente, cada semana.
+
+Antes de cada cobro (3 días, o los que elijas) aparece un aviso en Suscripciones y una notificación
+de Windows al día. Los cobros de Revolut se juntan en un solo aviso con el total que hace falta; al
+pulsar «Ya he ingresado» no se avisa más hasta el siguiente cobro. La app tiene que estar abierta
+para que lleguen las notificaciones.
+
 ## Puesta en marcha
 
 Necesitas Node.js 24 o posterior y pnpm.

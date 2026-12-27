@@ -6,6 +6,7 @@ import { AccountFooter } from './session/Session'
 export function App() {
   return (
     <HashRouter>
+      {modules.map(({ path, Background }) => Background && <Background key={path} />)}
       <div className="shell">
         <nav className="sidebar" aria-label="Módulos">
           <p className="brand">Mongo Hub</p>

@@ -60,6 +60,11 @@ El resto, por decidir. Antes de empezar uno, conviene responder: qué quiero gua
 y con qué frecuencia lo voy a usar.
 
 - [ ] Elegir el segundo módulo
+- [x] Módulo monetario: ingresos y gastos, y suscripciones con aviso antes de cada cobro
+- [x] Ejecutar en Supabase la migración `20261227220000_money.sql`
+- [x] Suscripciones compartidas: lo que debe cada persona, cobro a cobro, con avisos
+- [x] Ejecutar en Supabase la migración `20261227230000_subscription_members.sql`
+- [ ] Probar el módulo monetario con los datos reales
 - [ ] Página de inicio con lo importante de cada módulo
 
 ## Ideas sin ordenar
@@ -102,3 +107,9 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-26 | El selector del móvil enseña solo las fechas del evento y la madrugada siguiente | Hay miles de fotos, y muchos conciertos acaban pasada la medianoche |
 | 2026-12-26 | Los trozos se piden al móvil con la orden `GetPartialObject64` de Android | Con la lectura normal de Windows, saltar a un punto obliga a leer todo lo anterior |
 | 2026-12-26 | Las fotos HEIC se convierten a JPEG con `libheif-js` (LGPL-3.0) en un hilo aparte | Ni Chromium ni Windows las leen de serie; en la cuadrícula se usa la miniatura que llevan dentro |
+| 2026-12-27 | El próximo cobro de una suscripción se calcula desde la fecha de un cobro; no se guarda | Así no hay que actualizarlo a mano |
+| 2026-12-27 | Los avisos de cobro se juntan por cuenta y se quitan al marcar el dinero como listo | En Revolut se ingresa todo de una vez |
+| 2026-12-27 | Los cobros de suscripciones no se apuntan solos como gastos | La app no sabe si el cobro se ha hecho de verdad |
+| 2026-12-27 | Las personas y sus pagos se guardan dentro de la suscripción; la deuda se calcula con los cobros | Se guarda todo de una vez y nadie tiene que sumar cada mes |
+| 2026-12-27 | Si cambia la parte de alguien o el ciclo, los cobros anteriores conservan su importe | Una subida de precio no debe cambiar lo que ya se debía |
+| 2026-12-27 | Las personas se unen por nombre entre suscripciones | Evita mantener una lista de contactos aparte |

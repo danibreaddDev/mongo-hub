@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { MoneyRepository } from '@shared/money'
 import type { CoverResult, EventFolder, MusicRepository, PhoneReader } from '@shared/music'
 
 const store = (channel: string) => ({
@@ -39,7 +40,12 @@ const phone: PhoneReader = {
     ipcRenderer.invoke('music:phone:import', fileId, eventName, eventDate)
 }
 
-const hub = { music, searchCovers, readEventFolder, heicToJpeg, phone }
+const money: MoneyRepository = {
+  transactions: store('money:transactions'),
+  subscriptions: store('money:subscriptions')
+}
+
+const hub = { money, music, searchCovers, readEventFolder, heicToJpeg, phone }
 export type Hub = typeof hub
 
 contextBridge.exposeInMainWorld('hub', hub)

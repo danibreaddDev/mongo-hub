@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { storedFields, toColumn } from '@shared/columns'
+import { subscriptionSchema, transactionSchema } from '@shared/money'
 import { albumSchema, eventSchema } from '@shared/music'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 
@@ -52,7 +53,9 @@ afterAll(() => db.close())
 test('las tablas tienen todos los campos de la app', async () => {
   for (const [table, schema] of [
     ['music_albums', albumSchema],
-    ['music_events', eventSchema]
+    ['music_events', eventSchema],
+    ['money_transactions', transactionSchema],
+    ['money_subscriptions', subscriptionSchema]
   ] as const) {
     const { rows } = await db.query<{ column_name: string }>(
       'select column_name from information_schema.columns where table_name = $1',
@@ -90,6 +93,26 @@ test('nadie puede guardar ni pasar filas a nombre de otro', async () => {
   await expect(as(ANA, 'update music_events set user_id = $1', [LUIS])).rejects.toThrow(
     'row-level security'
   )
+})
+
+test('los datos monetarios solo los ve su dueño', async () => {
+  for (const [table, columns, values] of [
+    ['money_transactions', 'type, amount, concept, date', "'expense', 12.99, 'Cena', '2026-12-01'"],
+    [
+      'money_subscriptions',
+      'name, amount, cycle, billing_date, account, reminder_days, status',
+      "'Música', 10.99, 'monthly', '2026-12-31', 'revolut', 3, 'active'"
+    ]
+  ]) {
+    await as(ANA, `insert into ${table} (${columns}) values (${values})`)
+    expect((await as(ANA, `select * from ${table}`)).rows).toHaveLength(1)
+    expect((await as(LUIS, `select * from ${table}`)).rows).toHaveLength(0)
+    expect((await as(LUIS, `delete from ${table} returning id`)).rows).toHaveLength(0)
+    await expect(as(null, `select * from ${table}`)).rejects.toThrow('permission denied')
+    await expect(
+      as(LUIS, `insert into ${table} (${columns}, user_id) values (${values}, '${ANA}')`)
+    ).rejects.toThrow('row-level security')
+  }
 })
 
 test('las canciones conservan su orden', async () => {

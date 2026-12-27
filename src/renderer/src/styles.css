@@ -936,3 +936,172 @@ dialog footer p,
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
+
+/* Monetario */
+.header-actions,
+.month {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.month {
+  margin-bottom: 20px;
+}
+.month h2 {
+  min-width: 170px;
+  text-align: center;
+}
+.month h2::first-letter {
+  text-transform: uppercase;
+}
+.month .secondary {
+  padding: 0 9px;
+}
+.money-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0 0 28px;
+}
+.money-totals dt {
+  color: var(--muted);
+}
+.money-totals dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.money-totals .negative {
+  color: var(--danger);
+}
+.money-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.money-list li + li {
+  border-top: 1px solid var(--line);
+}
+.money-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.money-list button:hover strong {
+  color: var(--accent);
+}
+.money-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.money-list :is(strong, small) {
+  display: block;
+}
+.money-list small {
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.money-list b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.money-list .income {
+  color: var(--accent);
+}
+.money-list .price {
+  flex: none;
+  text-align: right;
+}
+
+/* Suscripciones compartidas */
+.notice a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.members-header,
+.members li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 150px 30px;
+  gap: 6px;
+}
+.members-header {
+  margin-bottom: 4px;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.members .hint {
+  margin-top: 8px;
+  font-size: 0.87rem;
+}
+.person .section-header {
+  margin-bottom: 10px;
+}
+.owes {
+  color: var(--danger);
+}
+.debts {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.debts > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.debts > li + li {
+  border-top: 1px solid var(--line);
+}
+.debts small {
+  display: block;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.debts b {
+  font-variant-numeric: tabular-nums;
+}
+.charges {
+  grid-column: 1 / -1;
+  font-size: 0.87rem;
+}
+.debts .hint {
+  grid-column: 1 / -1;
+}
+.charges li {
+  display: grid;
+  grid-template-columns: 16px 100px 80px 120px auto;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.charges svg,
+.charges li strong {
+  color: var(--accent);
+}
+.charges .pending :is(svg, strong) {
+  color: var(--danger);
+}
+.debts details {
+  grid-column: 1 / -1;
+  font-size: 0.87rem;
+}
+.debts summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted);
+}
+.debts details li {
+  margin-top: 6px;
+}
