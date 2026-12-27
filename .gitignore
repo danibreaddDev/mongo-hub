@@ -11,3 +11,9 @@ dist/
 *.db-*
 *.sqlite
 .data/
+
+# DNI, currículum y demás documentos: solo se sube la carpeta vacía
+public/documentacion/*
+!public/documentacion/.gitkeep
+*.p12
+*.pfx

@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog } from 'electron'
 import { openDatabase } from './database'
+import { registerDocumentsModule } from './documents'
 import { declareMediaScheme } from './event-media'
 import { registerMoneyModule } from './money'
 import { registerMusicModule } from './music'
@@ -67,6 +68,7 @@ if (!app.requestSingleInstanceLock()) {
         db.close()
       })
       registerMusicModule(db)
+      registerDocumentsModule(db)
       registerMoneyModule(db)
       createWindow()
     } catch (error) {

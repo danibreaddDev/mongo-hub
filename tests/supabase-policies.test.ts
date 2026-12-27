@@ -2,8 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { storedFields, toColumn } from '@shared/columns'
+import { healthCardSchema, identitySchema, recordSchema, vehicleSchema } from '@shared/documents'
 import { subscriptionSchema, transactionSchema } from '@shared/money'
 import { albumSchema, eventSchema } from '@shared/music'
+import { sealedEntrySchema, vaultKeySchema } from '@shared/vault'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 
 const ANA = '00000000-0000-4000-8000-00000000000a'
@@ -55,7 +57,13 @@ test('las tablas tienen todos los campos de la app', async () => {
     ['music_albums', albumSchema],
     ['music_events', eventSchema],
     ['money_transactions', transactionSchema],
-    ['money_subscriptions', subscriptionSchema]
+    ['money_subscriptions', subscriptionSchema],
+    ['documents_identities', identitySchema],
+    ['documents_vehicles', vehicleSchema],
+    ['documents_records', recordSchema],
+    ['documents_health_cards', healthCardSchema],
+    ['vault_keys', vaultKeySchema],
+    ['vault_entries', sealedEntrySchema]
   ] as const) {
     const { rows } = await db.query<{ column_name: string }>(
       'select column_name from information_schema.columns where table_name = $1',
@@ -93,6 +101,36 @@ test('nadie puede guardar ni pasar filas a nombre de otro', async () => {
   await expect(as(ANA, 'update music_events set user_id = $1', [LUIS])).rejects.toThrow(
     'row-level security'
   )
+})
+
+test('los datos de documentación solo los ve su dueño', async () => {
+  for (const [table, columns, values] of [
+    ['documents_identities', 'number, first_name, last_name', "'00000000T', 'Ana', 'Prueba'"],
+    ['documents_vehicles', 'name, type, plate', "'Coche', 'car', '0000BBB'"],
+    ['documents_records', 'name, value', "'Dato', '123'"],
+    ['documents_health_cards', 'number', "'0000000'"],
+    ['vault_entries', 'data', "'cifrado'"]
+  ]) {
+    await as(ANA, `insert into ${table} (${columns}) values (${values})`)
+    expect((await as(ANA, `select * from ${table}`)).rows).toHaveLength(1)
+    expect((await as(LUIS, `select * from ${table}`)).rows).toHaveLength(0)
+    expect((await as(LUIS, `delete from ${table} returning id`)).rows).toHaveLength(0)
+    await expect(as(null, `select * from ${table}`)).rejects.toThrow('permission denied')
+    await expect(
+      as(LUIS, `insert into ${table} (${columns}, user_id) values (${values}, '${ANA}')`)
+    ).rejects.toThrow('row-level security')
+  }
+})
+
+test('la clave del gestor es única, propia y no se puede borrar', async () => {
+  const insert = `insert into vault_keys (salt, iterations, wrapped_key)
+                  values ('sal', $1, 'clave') returning id`
+  await expect(as(ANA, insert, [1000])).rejects.toThrow('check constraint')
+  await as(ANA, insert, [600000])
+  await expect(as(ANA, insert, [600000])).rejects.toThrow('unique constraint')
+  expect((await as(LUIS, 'select * from vault_keys')).rows).toHaveLength(0)
+  await expect(as(null, 'select * from vault_keys')).rejects.toThrow('permission denied')
+  await expect(as(ANA, 'delete from vault_keys')).rejects.toThrow('permission denied')
 })
 
 test('los datos monetarios solo los ve su dueño', async () => {

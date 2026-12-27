@@ -31,6 +31,35 @@ Hecha con Electron, React y TypeScript.
 Para probarlo sin móvil, define `MONGO_HUB_PHONE_DIR` con una carpeta que tenga dentro
 `Almacenamiento/DCIM/Camera`.
 
+## Módulo de documentación
+
+- **Datos personales:** DNI y tarjeta sanitaria (SIP), con sus dos caras como en una hoja escaneada
+  para descargarlas, sus datos y cualquier otro dato que haga falta a menudo.
+- **Vehículos:** matrícula, bastidor, seguro y kilómetros. Muestra lo que falta para el próximo cambio
+  de aceite (por kilómetros), la ITV y el seguro, y avisa cuando quedan 1000 km o 30 días.
+- **Archivos:** currículum, vida laboral y firma digital, para descargarlos.
+- **Contraseñas:** gestor cifrado que se abre con la contraseña de la cuenta. Necesita Supabase.
+
+Cada dato tiene un botón para copiarlo.
+
+Los archivos se guardan en `public/documentacion/`, dentro del proyecto. Git la ignora y no se suben
+a Supabase ni van en el instalador, así que haz tu propia copia de seguridad. También se pueden
+copiar a mano, con estos nombres: `dni_frontal`, `dni_reverso`, `sip_frontal`, `sip_reverso` (JPG, PNG, WebP o HEIC),
+`curriculum_vitae` (PDF o Word), `vida_laboral` (PDF) y `firma_digital` (P12 o PFX).
+
+Los datos escritos (número de DNI, matrículas…) se guardan como los de música: en Supabase si está
+configurado y, si no, en este equipo.
+
+### Contraseñas
+
+Se cifran en el equipo antes de enviarlas, así que en Supabase no se pueden leer. La clave depende de
+la contraseña de tu cuenta: usa una larga que no uses en otro sitio.
+
+- **Si la cambias**, el gestor te pedirá también la anterior la próxima vez que lo abras.
+- **Si la olvidas y la restableces**, lo guardado en el gestor no se puede recuperar.
+- El gestor se bloquea al salir de la página o tras 5 minutos sin usarlo, y las contraseñas copiadas se
+  borran del portapapeles a los 30 segundos. No se borran del historial de Windows (`Win + V`).
+
 ## Módulo monetario
 
 - **Ingresos y gastos:** movimientos de cada mes, con categoría, totales y balance.
