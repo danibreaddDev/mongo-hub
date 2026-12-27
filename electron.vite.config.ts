@@ -43,7 +43,13 @@ const strictCsp: Plugin = {
 }
 
 export default defineConfig(({ mode }) => ({
-  main: { resolve: { alias } },
+  main: {
+    resolve: { alias },
+    // También la app instalada usa la carpeta del proyecto: los documentos no van en el instalador.
+    define: {
+      __DOCUMENTS_DIR__: JSON.stringify(resolve(__dirname, 'public/documentacion'))
+    }
+  },
   preload: { resolve: { alias } },
   renderer: { resolve: { alias }, plugins: [react(), supabaseCsp(mode), strictCsp] }
 }))

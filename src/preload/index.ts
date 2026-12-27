@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { DocumentFileStore, DocumentsRepository } from '@shared/documents'
 import type { CoverResult, EventFolder, MusicRepository, PhoneReader } from '@shared/music'
 
 const store = (channel: string) => ({
@@ -39,7 +40,33 @@ const phone: PhoneReader = {
     ipcRenderer.invoke('music:phone:import', fileId, eventName, eventDate)
 }
 
-const hub = { music, searchCovers, readEventFolder, heicToJpeg, phone }
+const documents: DocumentsRepository = {
+  identities: store('documents:identities'),
+  healthCards: store('documents:health-cards'),
+  vehicles: store('documents:vehicles'),
+  records: store('documents:records')
+}
+
+const documentFiles: DocumentFileStore = {
+  list: () => ipcRenderer.invoke('documents:files:list'),
+  save: (slot, name, data) => ipcRenderer.invoke('documents:files:save', slot, name, data),
+  download: (slot) => ipcRenderer.invoke('documents:files:download', slot)
+}
+
+/** Para contraseñas: se borran solas del portapapeles. */
+const copySecret = (text: string): Promise<void> =>
+  ipcRenderer.invoke('documents:copy-secret', text)
+
+const hub = {
+  music,
+  searchCovers,
+  readEventFolder,
+  heicToJpeg,
+  phone,
+  documents,
+  documentFiles,
+  copySecret
+}
 export type Hub = typeof hub
 
 contextBridge.exposeInMainWorld('hub', hub)

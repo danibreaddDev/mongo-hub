@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog } from 'electron'
 import { openDatabase } from './database'
+import { registerDocumentsModule } from './documents'
 import { declareMediaScheme } from './event-media'
 import { registerMusicModule } from './music'
 import { stopPhoneHelper } from './phone-helper'
@@ -63,6 +64,7 @@ if (!app.requestSingleInstanceLock()) {
         db.close()
       })
       registerMusicModule(db)
+      registerDocumentsModule(db)
       createWindow()
     } catch (error) {
       dialog.showErrorBox('No se han podido abrir tus datos', String(error))

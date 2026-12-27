@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { ipcMain, nativeImage, protocol } from 'electron'
+import { resolveDocumentUrl } from './documents'
 import { MEDIA_SCHEME, mimeType, readEventFolder, resolveMediaUrl } from './event-folder'
 import { heicPhoto, heicThumbnail, heicToJpeg, isHeic } from './heic'
 import { phoneMedia, registerPhone } from './phone'
@@ -28,7 +29,14 @@ export function registerEventMedia(): void {
   registerPhone(EVENTS_DIR)
   protocol.handle(MEDIA_SCHEME, async (request) => {
     try {
-      if (new URL(request.url).host === 'phone') return await phoneMedia(request)
+      const { host } = new URL(request.url)
+      if (host === 'phone') return await phoneMedia(request)
+      if (host === 'documents') {
+        const document = await resolveDocumentUrl(request.url)
+        return document && mimeType(document)
+          ? await file(document, request)
+          : new Response(null, { status: 404 })
+      }
       const path = resolveMediaUrl(EVENTS_DIR, request.url)
       if (!path) return new Response(null, { status: 404 })
       return new URL(request.url).search === '?thumbnail'

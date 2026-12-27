@@ -1,3 +1,6 @@
+/** Carpeta public/documentacion del proyecto; se fija al compilar. */
+declare const __DOCUMENTS_DIR__: string
+
 declare module '*?raw' {
   const text: string
   export default text

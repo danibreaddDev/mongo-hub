@@ -1,5 +1,6 @@
 import type { ComponentType, ReactElement } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { documentsModule } from './documents'
 import { musicModule } from './music'
 
 export interface HubModule {
@@ -13,4 +14,4 @@ export interface HubModule {
 }
 
 /** Para añadir un módulo al hub, regístralo aquí: el menú y las rutas salen de esta lista. */
-export const modules: HubModule[] = [musicModule]
+export const modules: HubModule[] = [musicModule, documentsModule]
