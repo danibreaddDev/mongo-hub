@@ -1,31 +1,14 @@
 import { z } from 'zod'
+import {
+  blankToNull,
+  isoDate,
+  optionalDate,
+  optionalNumber,
+  optionalText,
+  requiredText
+} from './fields'
+import type { CollectionStore, Stored } from './store'
 
-/** Los formularios envían cadenas: las vacías se guardan como null. */
-const blankToNull = (value: unknown): unknown => {
-  if (typeof value === 'string') return value.trim() || null
-  return value ?? null
-}
-
-const requiredText = (message: string) =>
-  z.string({ error: message }).trim().min(1, message).max(200, 'Máximo 200 caracteres')
-
-const optionalText = (max = 200) =>
-  z.preprocess(blankToNull, z.string().max(max, `Máximo ${max} caracteres`).nullable())
-
-const optionalNumber = (min: number, max: number, integer = false) => {
-  const message = `Debe ser un número${integer ? ' entero' : ''} entre ${min} y ${max}`
-  const number = z.number({ error: message }).min(min, message).max(max, message)
-  return z.preprocess(
-    (value) => {
-      const clean = blankToNull(value)
-      return typeof clean === 'string' ? Number(clean.replace(',', '.')) : clean
-    },
-    (integer ? number.int(message) : number).nullable()
-  )
-}
-
-const isoDate = z.iso.date('Indica una fecha válida')
-const optionalDate = z.preprocess(blankToNull, isoDate.nullable())
 const optionalCover = z.preprocess(
   blankToNull,
   z.url({ protocol: /^https$/, error: 'Debe ser una dirección https://' }).max(2000).nullable()
@@ -91,12 +74,6 @@ export const eventSchema = z
     path: ['endDate'],
     message: 'No puede ser anterior a la fecha de inicio'
   })
-
-export interface Stored {
-  id: string
-  createdAt: string
-  updatedAt: string
-}
 
 export type Song = z.output<typeof songSchema>
 export type AlbumInput = z.output<typeof albumSchema>
@@ -169,13 +146,6 @@ export interface EventMediaStore {
   upload(eventId: string, file: File, onProgress: (progress: number) => void): Promise<boolean>
   remove(eventId: string, item: MediaItem): Promise<void>
   removeAll(eventId: string): Promise<void>
-}
-
-export interface CollectionStore<Item, Input> {
-  list(): Promise<Item[]>
-  create(input: Input): Promise<Item>
-  update(id: string, input: Input): Promise<Item>
-  remove(id: string): Promise<void>
 }
 
 /**

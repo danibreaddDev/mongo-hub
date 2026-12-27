@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { storedFields, toColumn } from '@shared/columns'
-import type { CollectionStore, Stored } from '@shared/music'
+import type { CollectionStore, Stored } from '@shared/store'
 import type { z } from 'zod'
 
 /**

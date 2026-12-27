@@ -936,3 +936,222 @@ dialog footer p,
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
+
+/* Documentación */
+.data {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.data > div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 4px 8px 4px 16px;
+}
+.data > div + div {
+  border-top: 1px solid var(--line);
+}
+.data dt {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.data dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.data dd > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.data small {
+  display: block;
+  color: var(--muted);
+}
+.data button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-weight: 600;
+  color: var(--accent);
+}
+.data button:hover {
+  background: var(--ground);
+}
+.data .copy {
+  width: 104px;
+}
+.vehicle + .vehicle {
+  margin-top: 32px;
+}
+.files li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 0;
+}
+.files li + li {
+  border-top: 1px solid var(--line);
+}
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.file-actions .field-error {
+  width: 100%;
+  margin: 0;
+}
+/* Hoja escaneada: papel blanco también con el tema oscuro */
+.scan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 32px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #142124;
+  color-scheme: light;
+}
+.scan figure {
+  min-width: 0;
+  margin: 0;
+}
+.scan figcaption {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.scan-card {
+  display: grid;
+  place-items: center;
+  /* Proporción real de un DNI: 85,6 × 53,98 mm */
+  aspect-ratio: 85.6 / 53.98;
+  margin-bottom: 14px;
+}
+.scan-card img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+.scan-card.missing {
+  border: 2px dashed #c9d4d5;
+  border-radius: 12px;
+  color: #52656a;
+}
+.maintenance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.maintenance li {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.maintenance :is(span, small) {
+  color: var(--muted);
+}
+.maintenance strong {
+  font-size: 1.15rem;
+}
+.maintenance .soon {
+  border-color: var(--accent);
+}
+.maintenance .soon strong {
+  color: var(--accent);
+}
+.maintenance .overdue {
+  border-color: var(--danger);
+}
+.maintenance .overdue strong {
+  color: var(--danger);
+}
+.maintenance-hint {
+  margin-bottom: 12px;
+}
+main > .page-header + section {
+  margin-top: 0;
+}
+.scan + :is(.data, .hint) {
+  margin-top: 16px;
+}
+
+/* Contraseñas */
+.unlock {
+  display: grid;
+  gap: 16px;
+  width: min(340px, 100%);
+  padding-top: 12vh;
+}
+.unlock .primary {
+  justify-content: center;
+}
+.vault {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.vault li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 8px 10px 16px;
+}
+.vault li + li {
+  border-top: 1px solid var(--line);
+}
+.vault li > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vault small {
+  display: block;
+  color: var(--muted);
+  white-space: pre-line;
+}
+.vault code {
+  display: block;
+  margin-top: 4px;
+  font-size: 1rem;
+  user-select: all;
+}
+.vault-actions {
+  display: flex;
+  flex: none;
+}
+.vault-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-weight: 600;
+  color: var(--accent);
+}
+.vault-actions button:hover {
+  background: var(--ground);
+}

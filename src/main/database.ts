@@ -45,7 +45,74 @@ const MIGRATIONS = [
   ALTER TABLE music_albums ADD COLUMN songs TEXT NOT NULL DEFAULT '[]';
   `,
   `ALTER TABLE music_albums DROP COLUMN label`,
-  `ALTER TABLE music_events ADD COLUMN end_date TEXT`
+  `ALTER TABLE music_events ADD COLUMN end_date TEXT`,
+  `
+  CREATE TABLE documents_identities (
+    id TEXT PRIMARY KEY,
+    number TEXT NOT NULL,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    birth_date TEXT,
+    birth_place TEXT,
+    sex TEXT,
+    nationality TEXT,
+    parents TEXT,
+    address TEXT,
+    support_number TEXT,
+    issue_date TEXT,
+    expiry_date TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE documents_vehicles (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('car', 'motorbike', 'van', 'other')),
+    plate TEXT NOT NULL,
+    vin TEXT,
+    registration_date TEXT,
+    inspection_date TEXT,
+    insurer TEXT,
+    policy_number TEXT,
+    insurance_expiry TEXT,
+    assistance_phone TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE documents_records (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    value TEXT NOT NULL,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
+  `
+  ALTER TABLE documents_vehicles ADD COLUMN current_km INTEGER;
+  ALTER TABLE documents_vehicles ADD COLUMN oil_change_date TEXT;
+  ALTER TABLE documents_vehicles ADD COLUMN oil_change_km INTEGER;
+  ALTER TABLE documents_vehicles ADD COLUMN oil_interval_km INTEGER;
+  `,
+  `
+  CREATE TABLE documents_health_cards (
+    id TEXT PRIMARY KEY,
+    number TEXT NOT NULL,
+    cipsns TEXT,
+    cite TEXT,
+    social_security_number TEXT,
+    issued TEXT,
+    expiry_date TEXT,
+    doctor TEXT,
+    nurse TEXT,
+    health_center TEXT,
+    appointment_phone TEXT,
+    emergency_phone TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )
+  `
 ]
 
 export function openDatabase(path: string): DatabaseSync {

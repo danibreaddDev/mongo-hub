@@ -59,7 +59,15 @@ no se usa nunca en la app.
 El resto, por decidir. Antes de empezar uno, conviene responder: qué quiero guardar, qué quiero consultar
 y con qué frecuencia lo voy a usar.
 
-- [ ] Elegir el segundo módulo
+- [x] Elegir el segundo módulo: documentación
+- [x] Documentación: DNI, vehículos, archivos (currículum, vida laboral y firma digital) y otros datos
+- [x] Ejecutar en Supabase la migración `20261227100000_documents.sql`
+- [x] Mantenimiento de los vehículos: kilómetros, cambio de aceite, ITV y seguro
+- [x] Ejecutar en Supabase la migración `20261227200000_vehicle_maintenance.sql`
+- [x] Página «Datos personales» con el DNI, la tarjeta sanitaria (SIP) y otros datos
+- [x] Gestor de contraseñas cifrado
+- [x] Ejecutar en Supabase la migración `20261227210000_health_card_and_vault.sql`
+- [ ] Probar la documentación con los datos reales
 - [ ] Página de inicio con lo importante de cada módulo
 
 ## Ideas sin ordenar
@@ -102,3 +110,12 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-26 | El selector del móvil enseña solo las fechas del evento y la madrugada siguiente | Hay miles de fotos, y muchos conciertos acaban pasada la medianoche |
 | 2026-12-26 | Los trozos se piden al móvil con la orden `GetPartialObject64` de Android | Con la lectura normal de Windows, saltar a un punto obliga a leer todo lo anterior |
 | 2026-12-26 | Las fotos HEIC se convierten a JPEG con `libheif-js` (LGPL-3.0) en un hilo aparte | Ni Chromium ni Windows las leen de serie; en la cuadrícula se usa la miniatura que llevan dentro |
+| 2026-12-27 | Los archivos de documentación van en `public/documentacion/`, ignorada por git, y no se suben a Supabase | El repositorio es público y son datos muy sensibles |
+| 2026-12-27 | Los datos de documentación se guardan en Supabase, como los de música; los archivos no | Tenerlos en cualquier equipo. Se probó a dejarlos solo en local y se descartó |
+| 2026-12-27 | La app instalada lee esa misma carpeta del proyecto | Los documentos no deben ir dentro del instalador |
+| 2026-12-27 | Al sustituir un documento, el anterior va a la papelera | Se puede recuperar si era un error |
+| 2026-12-27 | La contraseña de la firma digital no se guarda en la app | Junto al certificado, permitiría firmar a cualquiera que acceda al equipo |
+| 2026-12-27 | El próximo cambio de aceite se calcula con los kilómetros del último y el intervalo; no se guarda | Así no hay que actualizarlo a mano |
+| 2026-12-27 | Las contraseñas se cifran en el equipo (AES-GCM) con una clave que solo abre la contraseña de la cuenta (PBKDF2) | Aunque alguien lea la base de datos, no ve nada. A cambio, si se olvida esa contraseña no se pueden recuperar |
+| 2026-12-27 | El gestor de contraseñas solo funciona con Supabase, sin tablas en la base local | Se abre con la contraseña de la cuenta, y sin Supabase no la hay |
+| 2026-12-27 | El gestor se bloquea al salir de la página o tras 5 minutos sin usarlo | Que no quede abierto si me levanto del equipo |
