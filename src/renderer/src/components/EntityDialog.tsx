@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { z } from 'zod'
+import { HealthError } from '@shared/health'
 
 interface EntityDialogProps<Schema extends z.ZodObject> {
   title: string
@@ -45,7 +46,7 @@ export function EntityDialog<Schema extends z.ZodObject>({
       onClose()
     } catch (error) {
       console.error(error)
-      setFailure(message)
+      setFailure(error instanceof HealthError ? error.message : message)
       setBusy(false)
     }
   }
