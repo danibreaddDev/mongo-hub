@@ -41,6 +41,10 @@ const cellsOf = (day: TrainingDay): { cell: EditableCell; schema?: typeof load }
 export const isDirty = (tab: string, day: TrainingDay): boolean =>
   cellsOf(day).some(({ cell }) => drafts.has(draftKey(tab, cell)))
 
+/** Lo escrito en un día, para saber si ha cambiado desde un momento anterior. */
+export const draftSnapshot = (tab: string, day: TrainingDay): string =>
+  JSON.stringify(cellsOf(day).map(({ cell }) => drafts.get(draftKey(tab, cell)) ?? null))
+
 /** Celdas cambiadas de un día, listas para enviar, y las que no son válidas. */
 export function collectWrites(
   tab: string,

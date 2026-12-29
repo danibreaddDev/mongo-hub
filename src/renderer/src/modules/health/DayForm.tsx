@@ -3,25 +3,30 @@ import {
   HealthError,
   type CellWrite,
   type EditableCell,
+  type Training,
   type TrainingDay
 } from '@shared/health'
+import { CopyPrevious } from './CopyPrevious'
 import { ExerciseFields } from './ExerciseFields'
 import { errorMessage } from './HealthLayout'
 import { clearDrafts, collectWrites, draftOf, isDirty, setDraft } from './training-drafts'
 
 interface Props {
-  tab: string
+  training: Training
   day: TrainingDay
   onSave: (writes: CellWrite[]) => Promise<void>
   onReload: () => Promise<void>
 }
 
 /** Kilos, repeticiones y notas de un día. Solo se envían las celdas que cambian. */
-export function DayForm({ tab, day, onSave, onReload }: Props) {
+export function DayForm({ training, day, onSave, onReload }: Props) {
+  const { tab } = training
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<{ message: string; conflict: boolean }>()
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(() => isDirty(tab, day))
+  /** Veces que se ha copiado: las casillas se vuelven a crear con los datos nuevos. */
+  const [copies, setCopies] = useState(0)
 
   const change = (cell: EditableCell, typed: string) => {
     setDraft(tab, cell, typed)
@@ -54,7 +59,16 @@ export function DayForm({ tab, day, onSave, onReload }: Props) {
     <form onSubmit={(event) => void submit(event)} noValidate>
       {/* Mientras se guarda no se puede escribir: se perdería al recargar. */}
       <fieldset className="plain" disabled={busy}>
-        <ul className="exercises">
+        <CopyPrevious
+          training={training}
+          day={day}
+          onChange={() => {
+            setErrors({})
+            setDirty(isDirty(tab, day))
+            setCopies((count) => count + 1)
+          }}
+        />
+        <ul key={copies} className="exercises">
           {day.exercises.map((exercise) => (
             <ExerciseFields
               key={exercise.notes.cell}

@@ -98,6 +98,7 @@ la app la lee cada vez y escribe solo en las celdas que rellena el usuario.
   conserva al cerrar la app. Antes de empezar se pueden copiar los kilos y repeticiones de ese mismo día de
   cualquier semana anterior y, en cada ejercicio, repetir los de la última con un botón.
 - **Entrenos:** kilos, repeticiones y notas de cada serie, con el objetivo y lo hecho la semana anterior.
+  También se puede copiar aquí el entrenamiento de otra semana en cualquier día que esté sin rellenar.
   Al llegar a la última pestaña se puede crear la siguiente, igual pero sin kilos ni repeticiones.
 - **Peso**, **Medidas** y **Revisión semanal:** se rellenan cada lunes. Lo que falte sigue como pendiente,
   también de semanas anteriores, hasta que se rellena, con una notificación de Windows al día. Se avisa

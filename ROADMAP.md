@@ -86,6 +86,7 @@ y con qué frecuencia lo voy a usar.
 - [x] Módulo de salud: entrenos, peso, medidas, revisión semanal y comida desde la hoja del entrenador
 - [x] Diario: hacer el entrenamiento del día paso a paso y guardarlo al terminar
 - [x] Diario: copiar los kilos y repeticiones de una semana anterior, enteros o por ejercicio
+- [x] Entrenos: copiar en cualquier día lo hecho otra semana
 - [x] Crear el acceso de Google y guardar un entrenamiento del Diario en la hoja real
 - [x] Simular en local semanas nuevas, de la app y del entrenador, con la forma de la hoja real
 - [ ] Crear una semana en Google (solo está simulado) y guardar en la hoja real el peso, las medidas y la revisión

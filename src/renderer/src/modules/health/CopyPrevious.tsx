@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   copyableSets,
+  isBlank,
   isStarted,
   type Exercise,
   type Training,
@@ -8,7 +9,7 @@ import {
 } from '@shared/health'
 import { useHealth } from './HealthLayout'
 import { healthRepository } from './repository'
-import { clearDrafts, isDirty, setDraft } from './training-drafts'
+import { clearDrafts, draftSnapshot, isDirty, setDraft } from './training-drafts'
 import { inputValue, showValue } from './use-check-in'
 
 /** «70 × 6 | 65 × 8», sin las series vacías. */
@@ -21,14 +22,23 @@ export const doneSets = (exercise: Exercise): string =>
     : 'Sin datos'
 
 /** Rellena el entrenamiento con lo hecho ese mismo día de otra semana. No escribe en la hoja. */
-export function CopyPrevious({ training, day }: { training: Training; day: TrainingDay }) {
+export function CopyPrevious({
+  training,
+  day,
+  onChange
+}: {
+  training: Training
+  day: TrainingDay
+  /** Lo escrito ha cambiado: hay que volver a pintar las casillas. */
+  onChange?: () => void
+}) {
   const { onError } = useHealth()
   const earlier = training.tabs.slice(0, training.tabs.indexOf(training.tab)).reverse()
   const [tab, setTab] = useState<string>()
   // undefined: leyendo; null: esa semana no tiene ese día.
   const [source, setSource] = useState<TrainingDay | null>()
   const [failure, setFailure] = useState('')
-  const [copied, setCopied] = useState<{ tab: string; missing: string[] }>()
+  const [copied, setCopied] = useState<{ tab: string; missing: string[]; snapshot: string }>()
 
   useEffect(() => {
     if (tab === undefined) return
@@ -46,7 +56,10 @@ export function CopyPrevious({ training, day }: { training: Training; day: Train
     }
   }, [tab, day.day, onError])
 
-  if (earlier.length === 0) return null
+  const hasGaps = day.exercises.some((exercise) =>
+    exercise.sets.some((set) => isBlank(set.load.value) || isBlank(set.reps.value))
+  )
+  if (earlier.length === 0 || !hasGaps) return null
 
   const choose = (next: string) => {
     setSource(undefined)
@@ -56,24 +69,36 @@ export function CopyPrevious({ training, day }: { training: Training; day: Train
 
   if (tab === undefined) {
     return (
-      <button type="button" className="secondary" onClick={() => choose(earlier[0]!)}>
+      <button
+        type="button"
+        className="secondary copy-previous-open"
+        onClick={() => choose(earlier[0]!)}
+      >
         Copiar un entrenamiento anterior
       </button>
     )
   }
 
+  /** Lo copiado se puede quitar sin más; lo escrito a mano, solo si se confirma. */
+  const canDiscard = () =>
+    !isDirty(training.tab, day) ||
+    copied?.snapshot === draftSnapshot(training.tab, day) ||
+    window.confirm('Se perderá lo que has escrito sin guardar en este entrenamiento. ¿Continuar?')
+
   const copy = (from: TrainingDay) => {
-    const question = 'Ya habías escrito algo sin guardar en este entrenamiento. ¿Reemplazarlo?'
-    if (!copied && isDirty(training.tab, day) && !window.confirm(question)) return
+    if (!canDiscard()) return
     const { values, missing } = copyableSets(day, from)
     clearDrafts(training.tab, day)
     for (const [cell, value] of values) setDraft(training.tab, cell, inputValue(value))
-    setCopied({ tab, missing })
+    setCopied({ tab, missing, snapshot: draftSnapshot(training.tab, day) })
+    onChange?.()
   }
 
   const undo = () => {
+    if (!canDiscard()) return
     clearDrafts(training.tab, day)
     setCopied(undefined)
+    onChange?.()
   }
 
   return (
@@ -118,7 +143,7 @@ export function CopyPrevious({ training, day }: { training: Training; day: Train
       )}
       {copied && (
         <p role="status">
-          Copiado de la pestaña {copied.tab}. Podrás cambiarlo en cada ejercicio.
+          Copiado de la pestaña {copied.tab}. Puedes cambiarlo antes de guardar.
           {copied.missing.length > 0 && ` Sin datos que copiar: ${copied.missing.join(', ')}.`}{' '}
           <button type="button" className="link" onClick={undo}>
             Quitar lo copiado

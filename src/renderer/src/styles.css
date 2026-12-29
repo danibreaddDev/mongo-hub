@@ -1765,6 +1765,9 @@ main > .page-header + section {
   width: min(380px, 100%);
   accent-color: var(--accent);
 }
+.plain > :is(.copy-previous, .copy-previous-open) {
+  margin-bottom: 16px;
+}
 .copy-previous {
   display: grid;
   justify-items: start;

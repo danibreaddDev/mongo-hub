@@ -145,7 +145,7 @@ export function TrainingPage() {
         <DayForm
           // Con otros datos, el formulario empieza de cero.
           key={training.tab + JSON.stringify(day)}
-          tab={training.tab}
+          training={training}
           day={day}
           onSave={save}
           onReload={() => load(training.tab)}
