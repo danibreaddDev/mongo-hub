@@ -15,7 +15,8 @@ import {
   type Food,
   type Grid,
   type Training,
-  type TrainingDay
+  type TrainingDay,
+  type TrainingWeek
 } from '@shared/health'
 import {
   loadRanges,
@@ -28,6 +29,8 @@ import type { SheetTab, Spreadsheet } from './google-sheets'
 
 /** Pestañas que se leen de una vez al buscar la semana en curso. */
 const TABS_PER_READ = 8
+/** Semanas con las que se hace el resumen: unos dos meses. */
+const RECENT_WEEKS = 9
 
 const trainingTabs = (tabs: SheetTab[]): SheetTab[] =>
   tabs
@@ -127,6 +130,34 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
     return { grid, days: parseTraining(grid) }
   }
 
+  const training = async (wanted?: string): Promise<Training> => {
+    const all = trainingTabs(await sheet.tabs())
+    const tabs = all.map((tab) => tab.title)
+    if (wanted !== undefined) {
+      if (!tabs.includes(wanted)) throw new HealthError(`Ya no existe la pestaña «${wanted}».`)
+      return { tabs, tab: wanted, days: (await readTraining(wanted)).days }
+    }
+
+    const visible = all.filter((tab) => !tab.hidden)
+    const candidates = visible.length > 0 ? visible : all
+    if (candidates.length === 0) throw new HealthError('La hoja no tiene pestañas de entreno.')
+    // De atrás adelante: el entrenador puede dejar preparadas muchas semanas vacías.
+    let first: Training | undefined
+    for (let end = candidates.length; end > 0; end -= TABS_PER_READ) {
+      const group = candidates.slice(Math.max(end - TABS_PER_READ, 0), end)
+      const grids = await readTrainingGrids(group.map((tab) => tab.title))
+      const weeks = group.map((tab, index) => ({
+        tabs,
+        tab: tab.title,
+        days: parseTraining(grids[index] ?? [])
+      }))
+      const current = weeks.findLast(({ days }) => hasTrainingData(days))
+      if (current) return current
+      first = weeks[0]
+    }
+    return first!
+  }
+
   return {
     checkIns: async (): Promise<CheckInWeek[]> => (await readCheckIns()).weeks,
 
@@ -135,32 +166,17 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
       return parseFood(grid)
     },
 
-    async training(wanted?: string): Promise<Training> {
-      const all = trainingTabs(await sheet.tabs())
-      const tabs = all.map((tab) => tab.title)
-      if (wanted !== undefined) {
-        if (!tabs.includes(wanted)) throw new HealthError(`Ya no existe la pestaña «${wanted}».`)
-        return { tabs, tab: wanted, days: (await readTraining(wanted)).days }
-      }
+    training,
 
-      const visible = all.filter((tab) => !tab.hidden)
-      const candidates = visible.length > 0 ? visible : all
-      if (candidates.length === 0) throw new HealthError('La hoja no tiene pestañas de entreno.')
-      // De atrás adelante: el entrenador puede dejar preparadas muchas semanas vacías.
-      let first: Training | undefined
-      for (let end = candidates.length; end > 0; end -= TABS_PER_READ) {
-        const group = candidates.slice(Math.max(end - TABS_PER_READ, 0), end)
-        const grids = await readTrainingGrids(group.map((tab) => tab.title))
-        const weeks = group.map((tab, index) => ({
-          tabs,
-          tab: tab.title,
-          days: parseTraining(grids[index] ?? [])
-        }))
-        const current = weeks.findLast(({ days }) => hasTrainingData(days))
-        if (current) return current
-        first = weeks[0]
-      }
-      return first!
+    async recentTraining(): Promise<TrainingWeek[]> {
+      const { tabs, tab } = await training()
+      const current = tabs.indexOf(tab)
+      const recent = tabs.slice(Math.max(current + 1 - RECENT_WEEKS, 0), current + 2)
+      const grids = await readTrainingGrids(recent)
+      return recent.map((title, index) => ({
+        tab: title,
+        days: parseTraining(grids[index] ?? [])
+      }))
     },
 
     async saveCheckIn(kind: CheckInKind, writes: CellWrite[]): Promise<void> {

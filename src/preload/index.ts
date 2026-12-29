@@ -79,6 +79,7 @@ const health: HealthBridge = {
   disconnect: () => ipcRenderer.invoke('health:disconnect'),
   checkIns: () => ipcRenderer.invoke('health:check-ins'),
   training: (tab) => ipcRenderer.invoke('health:training', tab),
+  recentTraining: () => ipcRenderer.invoke('health:recent-training'),
   food: () => ipcRenderer.invoke('health:food'),
   saveCheckIn: (kind, writes) => ipcRenderer.invoke('health:save-check-in', kind, writes),
   saveTraining: (tab, writes) => ipcRenderer.invoke('health:save-training', tab, writes),

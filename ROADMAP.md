@@ -90,6 +90,8 @@ y con qué frecuencia lo voy a usar.
 - [x] Crear el acceso de Google y guardar un entrenamiento del Diario en la hoja real
 - [x] Simular en local semanas nuevas, de la app y del entrenador, con la forma de la hoja real
 - [x] Guardar en la hoja real el peso, la revisión y la copia de otra semana desde Entrenos
+- [x] Resumen: estimación del próximo entrenamiento, según lo hecho y la revisión del lunes
+- [x] Diario: la estimación de cada ejercicio mientras se entrena
 - [ ] Crear una semana en Google (solo está simulado) y guardar las medidas en la hoja real
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
@@ -170,3 +172,5 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-29 | Al terminar antes, el Diario solo guarda los ejercicios a los que se ha llegado | Lo copiado de otra semana no debe constar como hecho |
 | 2026-12-29 | Las pestañas de entreno se reconocen por empezar por un número, y sus series por la cabecera aunque haya una columna en medio | El entrenador añade pestañas a mano y alguna ya ha tenido otra forma |
 | 2026-12-29 | Al guardar un número se quita el formato de fecha de esa casilla, y los kilos se leen por su valor y no por lo que se ve | Algunas casillas de la hoja enseñaban 12,5 kg como «11.1» |
+| 2026-12-29 | La estimación de Salud usa una regla fija: repeticiones hasta el tope del rango y después kilos | Con las semanas reales, igualó o superó lo estimado en 6 de cada 10 series. Se enseña ese dato para no darla por segura |
+| 2026-12-29 | La revisión semanal solo frena la estimación, con unos pesos elegidos a mano | Casi todas las revisiones son iguales: aún no hay datos para aprender cuánto influye cada respuesta |

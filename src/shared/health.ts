@@ -186,11 +186,14 @@ export interface TrainingDay {
   exercises: Exercise[]
 }
 
-export interface Training {
-  /** Todas las pestañas de entreno, en orden. */
-  tabs: string[]
+export interface TrainingWeek {
   tab: string
   days: TrainingDay[]
+}
+
+export interface Training extends TrainingWeek {
+  /** Todas las pestañas de entreno, en orden. */
+  tabs: string[]
 }
 
 // --- Comida ---
@@ -264,6 +267,8 @@ export interface HealthRepository {
   checkIns(): Promise<CheckIns>
   /** Sin pestaña, la última en la que hay algo apuntado. */
   training(tab?: string): Promise<Training>
+  /** Las últimas semanas usadas y la siguiente, de la más antigua a la más reciente. */
+  recentTraining(): Promise<TrainingWeek[]>
   food(): Promise<Food>
   saveCheckIn(kind: CheckInKind, writes: CellWrite[]): Promise<void>
   saveTraining(tab: string, writes: CellWrite[]): Promise<void>

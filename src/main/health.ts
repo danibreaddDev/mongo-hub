@@ -158,6 +158,7 @@ export function registerHealthModule(): void {
     return { since: saved!.since, weeks }
   })
   handle('training', async (tab?: string) => (await getStore()).training(tab))
+  handle('recent-training', async () => (await getStore()).recentTraining())
   handle('food', async () => (await getStore()).food())
   handle('save-check-in', async (kind: CheckInKind, writes: CellWrite[]) =>
     (await getStore()).saveCheckIn(kind, writesSchema.parse(writes))
