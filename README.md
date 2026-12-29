@@ -96,10 +96,14 @@ la app la lee cada vez y escribe solo en las celdas que rellena el usuario.
 - **Diario:** el entrenamiento de hoy, ejercicio a ejercicio. No deja pasar al siguiente sin rellenar todas
   las series, aunque se puede terminar antes, y se guarda en la hoja al finalizar. Lo que esté a medias se
   conserva al cerrar la app. Antes de empezar se pueden copiar los kilos y repeticiones de ese mismo día de
-  cualquier semana anterior y, en cada ejercicio, repetir los de la última con un botón.
+  cualquier semana anterior y, en cada ejercicio, repetir los de la última con un botón. Cada ejercicio
+  enseña también la estimación del Resumen.
 - **Entrenos:** kilos, repeticiones y notas de cada serie, con el objetivo y lo hecho la semana anterior.
   También se puede copiar aquí el entrenamiento de otra semana en cualquier día que esté sin rellenar.
   Al llegar a la última pestaña se puede crear la siguiente, igual pero sin kilos ni repeticiones.
+- **Resumen:** qué kilos y repeticiones esperar la próxima vez en cada ejercicio, con su evolución. Sale de
+  tus últimas semanas y del rango que pide el entrenador; si la revisión del lunes dice que llegas cansado,
+  no cuenta con subir. Enseña cuántas veces habría acertado: es un objetivo, no una predicción segura.
 - **Peso**, **Medidas** y **Revisión semanal:** se rellenan cada lunes. Lo que falte sigue como pendiente,
   también de semanas anteriores, hasta que se rellena, con una notificación de Windows al día. Se avisa
   desde la semana en que se conecta la hoja.

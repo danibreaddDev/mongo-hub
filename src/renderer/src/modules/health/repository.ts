@@ -15,6 +15,7 @@ export const healthRepository: HealthRepository = {
   disconnect: () => unwrap(health.disconnect()),
   checkIns: () => unwrap(health.checkIns()),
   training: (tab) => unwrap(health.training(tab)),
+  recentTraining: () => unwrap(health.recentTraining()),
   food: () => unwrap(health.food()),
   saveCheckIn: (kind, writes) => unwrap(health.saveCheckIn(kind, writes)),
   saveTraining: (tab, writes) => unwrap(health.saveTraining(tab, writes)),

@@ -9,12 +9,15 @@ import {
   startsNewWeek,
   weekdayName,
   type Training,
-  type TrainingDay
+  type TrainingDay,
+  type TrainingWeek
 } from '@shared/health'
+import { forecastExercises, readiness, type ReadinessLevel } from '@shared/health-forecast'
 import { CopyPrevious, doneSets } from './CopyPrevious'
 import { ExerciseFields } from './ExerciseFields'
 import { useHealth } from './HealthLayout'
 import { healthRepository } from './repository'
+import { showSet } from './StrengthChart'
 import { inputValue } from './use-check-in'
 import { clearDrafts, collectWrites, draftOf, isComplete, setDraft } from './training-drafts'
 import { readSession, writeSession, type WorkoutSession } from './workout-session'
@@ -239,6 +242,12 @@ function Start({
   )
 }
 
+const ESTIMATE_LABELS: Record<ReadinessLevel, string> = {
+  good: 'Estimación',
+  fair: 'Estimación, sin subir kilos por el cansancio',
+  low: 'Estimación, sin subir por el cansancio'
+}
+
 function Workout({
   training: { tab, tabs },
   day,
@@ -254,12 +263,14 @@ function Workout({
   onStep: (step: number) => void
   onFinish: () => Promise<void>
 }) {
+  const { checkIns } = useHealth()
   const [busy, setBusy] = useState(false)
   // Lo escrito vive en los borradores: solo hace falta volver a pintar.
   const [, repaint] = useState(0)
   const form = useRef<HTMLFormElement>(null)
   const [previous, setPrevious] = useState<TrainingDay>()
   const [previousFailed, setPreviousFailed] = useState(false)
+  const [weeks, setWeeks] = useState<TrainingWeek[]>([])
   /** Veces que se ha copiado: las casillas se vuelven a crear con los datos nuevos. */
   const [copies, setCopies] = useState(0)
 
@@ -275,6 +286,11 @@ function Workout({
         setPreviousFailed(true)
       })
   }, [previousTab, day.day])
+
+  useEffect(() => {
+    // Sin estimación se puede entrenar igual.
+    healthRepository.recentTraining().then(setWeeks).catch(console.error)
+  }, [])
 
   // Al pasar de ejercicio, directo a la primera casilla.
   useEffect(() => form.current?.querySelector('input')?.focus(), [step])
@@ -293,6 +309,11 @@ function Workout({
         ([cell]) => own.has(cell.cell) && draftOf(tab, cell).trim() === ''
       )
     : []
+
+  // Solo con las semanas anteriores: lo que ya tenga esta pestaña no es una referencia.
+  const earlier = weeks.filter((week) => tabs.indexOf(week.tab) < tabs.indexOf(tab))
+  const level = readiness(checkIns.weeks, localDate())?.level ?? 'good'
+  const expected = forecastExercises(earlier, day, level)[step]!.sets.map(({ next }) => next)
 
   const repeat = () => {
     for (const [cell, value] of repeatable) setDraft(tab, cell, inputValue(value))
@@ -338,6 +359,14 @@ function Workout({
             exercise={exercise}
             errors={collectWrites(tab, day).errors}
             showInstructions
+            estimate={
+              expected.some(Boolean)
+                ? {
+                    label: ESTIMATE_LABELS[level],
+                    sets: expected.map((set) => (set ? showSet(set) : '—'))
+                  }
+                : undefined
+            }
             initial={(cell) => draftOf(tab, cell)}
             onChange={(cell, typed) => {
               setDraft(tab, cell, typed)

@@ -5,12 +5,15 @@ export function ExerciseFields({
   exercise,
   errors,
   showInstructions = false,
+  estimate,
   initial,
   onChange
 }: {
   exercise: Exercise
   errors: Record<string, string>
   showInstructions?: boolean
+  /** Lo que se espera hoy en cada serie, como «72,5 × 6». */
+  estimate?: { label: string; sets: string[] }
   initial: (cell: EditableCell) => string
   onChange: (cell: EditableCell, typed: string) => void
 }) {
@@ -43,6 +46,11 @@ export function ExerciseFields({
       {exercise.previous.length > 0 && (
         <p>
           <strong>Semana anterior:</strong> {exercise.previous.join(' | ')}
+        </p>
+      )}
+      {estimate && (
+        <p>
+          <strong>{estimate.label}:</strong> {estimate.sets.join(' | ')}
         </p>
       )}
       <div className="sets">

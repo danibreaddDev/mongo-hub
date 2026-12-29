@@ -1793,3 +1793,125 @@ main > .page-header + section {
   align-items: center;
   gap: 12px;
 }
+
+/* Resumen de salud */
+.readiness,
+.reliability {
+  display: grid;
+  gap: 6px;
+  max-width: 760px;
+}
+.readiness {
+  margin-bottom: 28px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.reliability {
+  margin-top: 28px;
+}
+.summary-title {
+  margin-bottom: 12px;
+}
+.summary-tab {
+  margin-bottom: 8px;
+}
+.forecasts {
+  max-width: 760px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.forecasts > li + li {
+  border-top: 1px solid var(--line);
+}
+.forecasts summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.forecasts summary:hover strong {
+  color: var(--accent);
+}
+.forecasts summary > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.forecasts summary :is(strong, small) {
+  display: block;
+}
+.forecasts small {
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.forecasts summary b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.forecasts details > :not(summary) {
+  margin-inline: 16px;
+}
+.forecasts details > :last-child {
+  margin-bottom: 16px;
+}
+.forecast-table {
+  margin-block: 4px 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.forecast-table :is(th, td) {
+  padding: 4px 28px 4px 0;
+  font-weight: 400;
+  text-align: left;
+}
+.forecast-table thead th,
+.forecast-table tbody th {
+  color: var(--muted);
+}
+.forecast-table td:last-child {
+  font-weight: 680;
+}
+.strength-chart {
+  margin-block: 20px 0;
+  padding-bottom: 1px;
+}
+.strength-chart figcaption {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+.strength-chart .plot {
+  height: 180px;
+}
+.strength-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.strength-chart polyline {
+  fill: none;
+  stroke: var(--chart-income);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.strength-chart polyline.planned {
+  stroke-dasharray: 4 4;
+}
+.strength-chart li > i {
+  position: absolute;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--chart-income);
+  border-radius: 50%;
+  background: var(--chart-income);
+  transform: translate(-50%, 50%);
+}
+.strength-chart li > i.planned {
+  background: var(--surface);
+}

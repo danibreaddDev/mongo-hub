@@ -318,6 +318,11 @@ describe('escritura en la hoja', () => {
     expect(changes).toEqual([])
   })
 
+  it('da las últimas semanas usadas y solo la siguiente', async () => {
+    tabs.push({ ...structuredClone(tabs.at(-1)!), id: 11, title: '11' })
+    expect((await store.recentTraining()).map(({ tab }) => tab)).toEqual(['8', '9', '10'])
+  })
+
   it('encuentra la última semana usada aunque haya muchas vacías detrás', async () => {
     for (let week = 11; week <= 30; week++) {
       tabs.push({ id: 100 + week, title: String(week), hidden: false, grid: trainingGrid(false) })
