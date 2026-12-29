@@ -131,21 +131,31 @@ interface TrainingBlock {
   endRow: number
   headers: string[]
   nameColumn: number
-  /** Columnas de los kilos; las repeticiones van en la siguiente. */
-  loadColumns: number[]
+  setColumns: { load: number; reps: number }[]
 }
 
 function trainingBlocks(grid: Grid): TrainingBlock[] {
   return grid.flatMap((cells, headerRow): TrainingBlock[] => {
     const headers = cells.map(normalize)
     const nameColumn = headers.indexOf('EJERCICIO')
-    const loadColumns = headers.flatMap((name, index) =>
-      name === 'C' && headers[index + 1] === 'R' ? [index] : []
+    const setColumns = headers.flatMap((name, load) => {
+      if (name !== 'C') return []
+      // Alguna semana hay una columna sin título entre los kilos y las repeticiones.
+      const reps = headers.findIndex((other, index) => index > load && other !== '')
+      return headers[reps] === 'R' ? [{ load, reps }] : []
+    })
+    if (nameColumn < 1 || setColumns.length === 0) return []
+    // Puede quedar una fila en blanco entre dos ejercicios: se llega hasta el día siguiente.
+    const next = grid.findIndex(
+      (row, index) => index > headerRow && normalize(row[nameColumn]) === 'EJERCICIO'
     )
-    if (nameColumn < 1 || loadColumns.length === 0) return []
+    const limit = next < 0 ? grid.length : next - 1
+    const isExercise = (row: number) =>
+      !isBlank(grid[row]?.[nameColumn]) && !isBlank(grid[row]?.[headers.indexOf('SERIES')])
     let endRow = headerRow + 1
-    while (!isBlank(grid[endRow]?.[nameColumn])) endRow++
-    return [{ headerRow, endRow, headers, nameColumn, loadColumns }]
+    while (endRow < limit && !isBlank(grid[endRow]?.[nameColumn])) endRow++
+    for (let row = endRow; row < limit; row++) if (isExercise(row)) endRow = row + 1
+    return [{ headerRow, endRow, headers, nameColumn, setColumns }]
   })
 }
 
@@ -153,13 +163,18 @@ function trainingBlocks(grid: Grid): TrainingBlock[] {
 export const loadRanges = (grid: Grid) =>
   trainingBlocks(grid)
     .filter(({ headerRow, endRow }) => endRow > headerRow + 1)
-    .flatMap(({ headerRow, endRow, loadColumns }) =>
-      loadColumns.map((column) => ({
-        startRowIndex: headerRow + 1,
-        endRowIndex: endRow,
-        startColumnIndex: column,
-        endColumnIndex: column + 2
-      }))
+    .flatMap(({ headerRow, endRow, setColumns }) =>
+      setColumns
+        .flatMap(({ load, reps }) =>
+          // Si hay otra columna en medio, esa no se toca.
+          reps === load + 1 ? [[load, reps]] : [load, reps].map((column) => [column, column])
+        )
+        .map(([first, last]) => ({
+          startRowIndex: headerRow + 1,
+          endRowIndex: endRow,
+          startColumnIndex: first!,
+          endColumnIndex: last! + 1
+        }))
     )
 
 /** «70x6, 12,5x8, x» → «70 × 6», «12,5 × 8». */
@@ -170,7 +185,7 @@ const parsePrevious = (value: CellValue | undefined): string[] =>
     .map((set) => set.replace('x', ' × ').trim())
 
 export function parseTraining(grid: Grid): TrainingDay[] {
-  return trainingBlocks(grid).map(({ headerRow, endRow, headers, nameColumn, loadColumns }) => {
+  return trainingBlocks(grid).map(({ headerRow, endRow, headers, nameColumn, setColumns }) => {
     const title = grid[headerRow - 1] ?? []
     const day = normalize(title[nameColumn - 1])
     // Hay dos columnas NOTAS: las indicaciones del entrenador y, tras las series, las tuyas.
@@ -180,8 +195,9 @@ export function parseTraining(grid: Grid): TrainingDay[] {
     for (let row = headerRow + 1; row < endRow; row++) {
       const read = (header: string) => text(grid[row]?.[headers.indexOf(header)])
       const name = read('EJERCICIO')
+      if (!name) continue
       const key = `${day}:${name}`
-      const planned = Number(read('SERIES')) || loadColumns.length
+      const planned = Number(read('SERIES')) || setColumns.length
       exercises.push({
         name,
         technique: read('TECNICA'),
@@ -192,10 +208,10 @@ export function parseTraining(grid: Grid): TrainingDay[] {
         intensity: read('INTENSIDAD'),
         coachNotes: read('NOTAS COACH'),
         previous: parsePrevious(grid[row]?.[headers.indexOf('ANTERIOR')]),
-        sets: loadColumns
+        sets: setColumns
           .map((column, index) => ({
-            load: cellAt(grid, row, column, `${key}:C${index + 1}`),
-            reps: cellAt(grid, row, column + 1, `${key}:R${index + 1}`)
+            load: cellAt(grid, row, column.load, `${key}:C${index + 1}`),
+            reps: cellAt(grid, row, column.reps, `${key}:R${index + 1}`)
           }))
           // Las que pide el entrenador, y las de más si ya tienen algo.
           .filter(

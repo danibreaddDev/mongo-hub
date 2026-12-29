@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   hasTrainingData,
   isStarted,
+  trainingNumber,
   weekdayName,
   type CellWrite,
   type Training,
@@ -73,7 +74,7 @@ export function TrainingPage() {
       setFailure('Guarda antes las series que has escrito.')
       return
     }
-    const question = `Se creará en la hoja la pestaña «${Number(training.tab) + 1}», igual que la «${training.tab}» pero sin kilos ni repeticiones. ¿Continuar?`
+    const question = `Se creará en la hoja la pestaña «${trainingNumber(training.tab)! + 1}», igual que la «${training.tab}» pero sin kilos ni repeticiones. ¿Continuar?`
     if (!window.confirm(question)) return
     setBusy(true)
     try {

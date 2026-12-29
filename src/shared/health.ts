@@ -327,7 +327,14 @@ const WEEKDAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'
 /** Día de la semana de una fecha AAAA-MM-DD, como sale en los entrenos. */
 export const weekdayName = (date: string): string => WEEKDAYS[new Date(date).getUTCDay()]!
 
-export const isTrainingTab = (title: string): boolean => /^\d+$/.test(title)
+/**
+ * Número de una pestaña de entreno, o null si no lo es. Detrás puede llevar una aclaración, como
+ * «37 DESCARGA»; sin comillas ni signos que cambien el sentido de una fórmula.
+ */
+export function trainingNumber(title: string): number | null {
+  const match = /^\s*(\d+)(?:\s[^'$\\]*)?$/.exec(title)
+  return match && Number(match[1])
+}
 
 export const isStarted = (exercise: Exercise): boolean =>
   exercise.sets.some((set) => !isBlank(set.load.value) || !isBlank(set.reps.value))

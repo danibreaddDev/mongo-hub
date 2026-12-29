@@ -8,7 +8,7 @@ import {
   weekdayName,
   type CellWrite
 } from '@shared/health'
-import { columnName, parseCheckIns, parseFood, parseTraining } from '@shared/health-sheet'
+import { loadRanges, columnName, parseCheckIns, parseFood, parseTraining } from '@shared/health-sheet'
 import { sheetIdFrom, type Spreadsheet } from '../src/main/google-sheets'
 import { createHealthSheetStore } from '../src/main/health-sheet-store'
 import {
@@ -132,6 +132,34 @@ describe('revisiones pendientes', () => {
   })
 })
 
+describe('pestañas de entreno con otra forma', () => {
+  it('admite una columna sin título entre los kilos y las repeticiones', () => {
+    const grid = trainingGrid(true).map((row) =>
+      row.length > 11 ? [...row.slice(0, 11), '', ...row.slice(11)] : row
+    )
+    const [set1, set2] = parseTraining(grid)[0]!.exercises[0]!.sets
+    expect([set1!.reps.cell, set2!.load.cell, set2!.reps.cell]).toEqual(['J5', 'K5', 'M5'])
+    expect(set2!.reps.value).toBe(9)
+    // La columna de en medio no se vacía.
+    const columns = loadRanges(grid).map((range) => [range.startColumnIndex, range.endColumnIndex])
+    expect(columns.slice(0, 4)).toEqual([
+      [8, 10],
+      [10, 11],
+      [12, 13],
+      [13, 15]
+    ])
+  })
+
+  it('sigue tras una fila en blanco entre dos ejercicios', () => {
+    const grid = trainingGrid(true)
+    grid.splice(5, 0, [])
+    const [monday, tuesday] = parseTraining(grid)
+    expect(monday!.exercises.map(({ name }) => name)).toEqual(['PRESS EJEMPLO', 'FONDOS'])
+    expect(tuesday!.exercises).toHaveLength(1)
+    expect(loadRanges(grid)[0]).toMatchObject({ startRowIndex: 4, endRowIndex: 7 })
+  })
+})
+
 describe('entrenamiento de hoy', () => {
   it('nombra los días como la hoja', () => {
     const days = parseTraining(trainingGrid(false)).map(({ day }) => day)
@@ -245,6 +273,28 @@ describe('escritura en la hoja', () => {
   it('no copia una semana que sigue vacía', async () => {
     await expect(store.addTrainingWeek()).rejects.toThrow('vacía')
     expect(changes).toEqual([])
+  })
+
+  it('encuentra la última semana usada aunque haya muchas vacías detrás', async () => {
+    for (let week = 11; week <= 30; week++) {
+      tabs.push({ id: 100 + week, title: String(week), hidden: false, grid: trainingGrid(false) })
+    }
+    expect((await store.training()).tab).toBe('9')
+  })
+
+  it('reconoce las pestañas con una aclaración o un espacio detrás del número', async () => {
+    tabs.at(-1)!.title = '10 '
+    tabs.push({ id: 11, title: '11 DESCARGA', hidden: false, grid: trainingGrid(true) })
+    tabs.push({ id: 12, title: 'Copia de 9', hidden: false, grid: trainingGrid(true) })
+    expect(await store.training()).toMatchObject({
+      tab: '11 DESCARGA',
+      tabs: ['8', '9', '10 ', '11 DESCARGA']
+    })
+    expect(await store.addTrainingWeek()).toBe('12')
+    const { find, replacement } = (changes.at(-1) as any).findReplace
+    expect("='10 '!I7+'11 DESCARGA'!I7+'MAPA'!A1".replace(new RegExp(find, 'g'), replacement)).toBe(
+      "='11 DESCARGA'!I7+'11 DESCARGA'!I7+'MAPA'!A1"
+    )
   })
 
   it('copia la última semana, vacía las series y compara con la anterior', async () => {

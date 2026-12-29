@@ -87,7 +87,8 @@ y con qué frecuencia lo voy a usar.
 - [x] Diario: hacer el entrenamiento del día paso a paso y guardarlo al terminar
 - [x] Diario: copiar los kilos y repeticiones de una semana anterior, enteros o por ejercicio
 - [x] Crear el acceso de Google y guardar un entrenamiento del Diario en la hoja real
-- [ ] Probar en una copia de la hoja la creación de una semana, y en la real el peso, las medidas y la revisión
+- [x] Simular en local semanas nuevas, de la app y del entrenador, con la forma de la hoja real
+- [ ] Crear una semana en Google (solo está simulado) y guardar en la hoja real el peso, las medidas y la revisión
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
 
@@ -165,3 +166,4 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-29 | El Diario usa la última pestaña con datos o, si ese día o uno posterior ya está hecho en ella, la siguiente; se puede cambiar antes de empezar | Las pestañas de entreno no llevan fecha |
 | 2026-12-29 | El Diario escribe en la hoja solo al finalizar, y mientras tanto guarda lo apuntado en el equipo | Que el entrenador no vea entrenos a medias y no se pierda nada si se cierra la app |
 | 2026-12-29 | Al terminar antes, el Diario solo guarda los ejercicios a los que se ha llegado | Lo copiado de otra semana no debe constar como hecho |
+| 2026-12-29 | Las pestañas de entreno se reconocen por empezar por un número, y sus series por la cabecera aunque haya una columna en medio | El entrenador añade pestañas a mano y alguna ya ha tenido otra forma |

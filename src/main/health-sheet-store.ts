@@ -6,8 +6,8 @@ import {
   FOOD_TAB,
   hasTrainingData,
   HealthError,
-  isTrainingTab,
   normalize,
+  trainingNumber,
   type CellWrite,
   type CheckInKind,
   type CheckInWeek,
@@ -20,13 +20,13 @@ import {
 import { loadRanges, parseCheckIns, parseFood, parseTraining } from '@shared/health-sheet'
 import type { SheetTab, Spreadsheet } from './google-sheets'
 
-/** Las pestañas visibles más recientes, para encontrar la semana en curso. */
-const RECENT_TABS = 8
+/** Pestañas que se leen de una vez al buscar la semana en curso. */
+const TABS_PER_READ = 8
 
 const trainingTabs = (tabs: SheetTab[]): SheetTab[] =>
   tabs
-    .filter((tab) => isTrainingTab(tab.title))
-    .sort((a, b) => Number(a.title) - Number(b.title))
+    .filter((tab) => trainingNumber(tab.title) !== null)
+    .sort((a, b) => trainingNumber(a.title)! - trainingNumber(b.title)!)
 
 const trainingCells = (days: TrainingDay[]): EditableCell[] =>
   days.flatMap((day) =>
@@ -85,7 +85,7 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
 
   const readTraining = async (title: string): Promise<{ grid: Grid; days: TrainingDay[] }> => {
     // Si no, se podría pedir escribir en cualquier otra pestaña.
-    if (!isTrainingTab(title)) throw new HealthError('Esa pestaña no es de entreno.')
+    if (trainingNumber(title) === null) throw new HealthError('Esa pestaña no es de entreno.')
     const [grid = []] = await sheet.read([title])
     return { grid, days: parseTraining(grid) }
   }
@@ -107,15 +107,23 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
       }
 
       const visible = all.filter((tab) => !tab.hidden)
-      const recent = (visible.length > 0 ? visible : all).slice(-RECENT_TABS)
-      if (recent.length === 0) throw new HealthError('La hoja no tiene pestañas de entreno.')
-      const grids = await sheet.read(recent.map((tab) => tab.title))
-      const candidates = recent.map((tab, index) => ({
-        tab: tab.title,
-        days: parseTraining(grids[index] ?? [])
-      }))
-      const current = candidates.findLast(({ days }) => hasTrainingData(days)) ?? candidates[0]!
-      return { tabs, ...current }
+      const candidates = visible.length > 0 ? visible : all
+      if (candidates.length === 0) throw new HealthError('La hoja no tiene pestañas de entreno.')
+      // De atrás adelante: el entrenador puede dejar preparadas muchas semanas vacías.
+      let first: Training | undefined
+      for (let end = candidates.length; end > 0; end -= TABS_PER_READ) {
+        const group = candidates.slice(Math.max(end - TABS_PER_READ, 0), end)
+        const grids = await sheet.read(group.map((tab) => tab.title))
+        const weeks = group.map((tab, index) => ({
+          tabs,
+          tab: tab.title,
+          days: parseTraining(grids[index] ?? [])
+        }))
+        const current = weeks.findLast(({ days }) => hasTrainingData(days))
+        if (current) return current
+        first = weeks[0]
+      }
+      return first!
     },
 
     async saveCheckIn(kind: CheckInKind, writes: CellWrite[]): Promise<void> {
@@ -136,7 +144,7 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
         throw new HealthError(`La pestaña «${last.title}» aún está vacía: úsala antes de copiarla.`)
       }
 
-      const title = String(Number(last.title) + 1)
+      const title = String(trainingNumber(last.title)! + 1)
       const sheetId = randomInt(1, 2 ** 31 - 1)
       await sheet.change([
         {
@@ -156,7 +164,7 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
         // «Anterior» y «Progreso» comparan con otra pestaña: ahora es la que se ha copiado.
         {
           findReplace: {
-            find: "'\\d+'!",
+            find: "'\\s*\\d+(\\s[^']*)?'!",
             replacement: `'${last.title}'!`,
             searchByRegex: true,
             includeFormulas: true,
