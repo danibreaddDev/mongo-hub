@@ -1624,3 +1624,172 @@ main > .page-header + section {
 .debts details li {
   margin-top: 6px;
 }
+
+/* Salud */
+.connect {
+  display: grid;
+  gap: 16px;
+  width: min(460px, 100%);
+  padding-top: 8vh;
+}
+.connect .primary {
+  justify-content: center;
+}
+.connect .link {
+  justify-self: start;
+}
+.sheet-footer {
+  margin-top: 40px;
+  color: var(--muted);
+}
+.pending {
+  margin-top: 4px;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.measures {
+  margin-top: 0;
+}
+.measures :is(th, td) {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.training-failure {
+  margin-bottom: 16px;
+}
+.day-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.day-tabs [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.plain {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.exercises {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.exercises > li {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+.exercises > li + li {
+  border-top: 1px solid var(--line);
+}
+.exercises h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.exercises summary {
+  width: fit-content;
+  color: var(--muted);
+  cursor: pointer;
+}
+.exercises details p {
+  margin-top: 6px;
+}
+.exercises + .hint,
+.exercises + .field-error {
+  margin-top: 12px;
+}
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 4px;
+}
+.sets fieldset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sets legend {
+  margin-bottom: 2px;
+  padding: 0;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.sets input {
+  width: 68px;
+  font-variant-numeric: tabular-nums;
+}
+.sets span {
+  white-space: nowrap;
+}
+.exercise-notes {
+  max-width: 480px;
+}
+.save-bar {
+  position: sticky;
+  bottom: -56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  background: var(--ground);
+}
+.meal-time {
+  font-weight: 400;
+  color: var(--muted);
+}
+.plan-target {
+  margin-bottom: 16px;
+}
+.workout {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 760px;
+}
+.workout > :is(fieldset, .exercises) {
+  width: 100%;
+}
+.workout progress {
+  width: min(380px, 100%);
+  accent-color: var(--accent);
+}
+.plain > :is(.copy-previous, .copy-previous-open) {
+  margin-bottom: 16px;
+}
+.copy-previous {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.workout-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workout-tab select {
+  width: auto;
+}
+.workout-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 24px;
+}
+.workout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

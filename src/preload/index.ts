@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { DocumentFileStore, DocumentsRepository } from '@shared/documents'
+import type { HealthRepository, HealthResult } from '@shared/health'
 import type { MoneyRepository } from '@shared/money'
 import type { CoverResult, EventFolder, MusicRepository, PhoneReader } from '@shared/music'
 
@@ -65,7 +66,27 @@ const money: MoneyRepository = {
   subscriptions: store('money:subscriptions')
 }
 
+/** Cada método devuelve su resultado o el motivo del fallo; lo interpreta el repositorio. */
+type HealthBridge = {
+  [Name in keyof HealthRepository]: (
+    ...args: Parameters<HealthRepository[Name]>
+  ) => Promise<HealthResult<Awaited<ReturnType<HealthRepository[Name]>>>>
+}
+
+const health: HealthBridge = {
+  status: () => ipcRenderer.invoke('health:status'),
+  connect: (connection) => ipcRenderer.invoke('health:connect', connection),
+  disconnect: () => ipcRenderer.invoke('health:disconnect'),
+  checkIns: () => ipcRenderer.invoke('health:check-ins'),
+  training: (tab) => ipcRenderer.invoke('health:training', tab),
+  food: () => ipcRenderer.invoke('health:food'),
+  saveCheckIn: (kind, writes) => ipcRenderer.invoke('health:save-check-in', kind, writes),
+  saveTraining: (tab, writes) => ipcRenderer.invoke('health:save-training', tab, writes),
+  addTrainingWeek: () => ipcRenderer.invoke('health:add-training-week')
+}
+
 const hub = {
+  health,
   money,
   music,
   searchCovers,

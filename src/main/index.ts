@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { openDatabase } from './database'
 import { registerDocumentsModule } from './documents'
 import { declareMediaScheme } from './event-media'
+import { registerHealthModule } from './health'
 import { registerMoneyModule } from './money'
 import { registerMusicModule } from './music'
 import { stopPhoneHelper } from './phone-helper'
@@ -70,6 +71,7 @@ if (!app.requestSingleInstanceLock()) {
       registerMusicModule(db)
       registerDocumentsModule(db)
       registerMoneyModule(db)
+      registerHealthModule()
       createWindow()
     } catch (error) {
       dialog.showErrorBox('No se han podido abrir tus datos', String(error))

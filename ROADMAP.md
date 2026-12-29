@@ -83,6 +83,14 @@ y con qué frecuencia lo voy a usar.
 - [x] Ejecutar en Supabase la migración `20261227270000_repeat_amounts.sql`
 - [x] En las suscripciones compartidas, la parte de los demás entra como ingreso el día del cobro
 - [ ] Probar el módulo monetario con los datos reales
+- [x] Módulo de salud: entrenos, peso, medidas, revisión semanal y comida desde la hoja del entrenador
+- [x] Diario: hacer el entrenamiento del día paso a paso y guardarlo al terminar
+- [x] Diario: copiar los kilos y repeticiones de una semana anterior, enteros o por ejercicio
+- [x] Entrenos: copiar en cualquier día lo hecho otra semana
+- [x] Crear el acceso de Google y guardar un entrenamiento del Diario en la hoja real
+- [x] Simular en local semanas nuevas, de la app y del entrenador, con la forma de la hoja real
+- [x] Guardar en la hoja real el peso, la revisión y la copia de otra semana desde Entrenos
+- [ ] Crear una semana en Google (solo está simulado) y guardar las medidas en la hoja real
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
 
@@ -151,3 +159,14 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-27 | El gráfico del resumen se hace con HTML y CSS, sin librería | Son unas barras: no compensa añadir una dependencia |
 | 2026-12-27 | Los importes distintos de meses futuros se guardan en el último movimiento, y pasan al siguiente al apuntarse | Un mes distinto no cambia el importe habitual de los demás |
 | 2026-12-27 | La parte de cada persona cuenta como ingreso el día del cobro, no el día que paga | El mes del cobro muestra el gasto real. Al pagar no se apunta otra vez, salvo cobros que no estaban como gasto |
+| 2026-12-29 | Los datos de salud no se guardan en la app: se leen y escriben en la hoja de Google del entrenador | Él trabaja en ella, y con dos copias habría que sincronizarlas. Por eso no hay tablas ni migraciones |
+| 2026-12-29 | La conexión con Google se guarda cifrada en el equipo, no en `.env` ni en Supabase | Lo de `.env` acaba dentro de la app compilada, y ese permiso da acceso a la cuenta |
+| 2026-12-29 | Antes de escribir se vuelve a leer la hoja, y si la celda ha cambiado no se guarda | El entrenador puede estar editándola a la vez |
+| 2026-12-29 | Pestañas, columnas y semanas se buscan por su nombre o número, no por su posición ni su fecha | Las filas cambian de una semana a otra, y en «Revisión semanal» hay fechas mal puestas |
+| 2026-12-29 | Las revisiones de los lunes siguen pendientes hasta rellenarlas, desde la semana en que se conecta la hoja | Que no se olvide ninguna, sin reclamar huecos antiguos |
+| 2026-12-29 | Al crear una semana de entreno se vacían los kilos y las repeticiones, pero no las notas | El entrenador conserva en ellas la variante del ejercicio |
+| 2026-12-29 | El Diario usa la última pestaña con datos o, si ese día o uno posterior ya está hecho en ella, la siguiente; se puede cambiar antes de empezar | Las pestañas de entreno no llevan fecha |
+| 2026-12-29 | El Diario escribe en la hoja solo al finalizar, y mientras tanto guarda lo apuntado en el equipo | Que el entrenador no vea entrenos a medias y no se pierda nada si se cierra la app |
+| 2026-12-29 | Al terminar antes, el Diario solo guarda los ejercicios a los que se ha llegado | Lo copiado de otra semana no debe constar como hecho |
+| 2026-12-29 | Las pestañas de entreno se reconocen por empezar por un número, y sus series por la cabecera aunque haya una columna en medio | El entrenador añade pestañas a mano y alguna ya ha tenido otra forma |
+| 2026-12-29 | Al guardar un número se quita el formato de fecha de esa casilla, y los kilos se leen por su valor y no por lo que se ve | Algunas casillas de la hoja enseñaban 12,5 kg como «11.1» |

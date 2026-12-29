@@ -88,6 +88,45 @@ de Windows al día. Los cobros de Revolut se juntan en un solo aviso con el tota
 pulsar «Ya he ingresado» no se avisa más hasta el siguiente cobro. La app tiene que estar abierta
 para que lleguen las notificaciones.
 
+## Módulo de salud
+
+Trabaja sobre la hoja de cálculo de Google compartida con el entrenador, que sigue siendo el original:
+la app la lee cada vez y escribe solo en las celdas que rellena el usuario.
+
+- **Diario:** el entrenamiento de hoy, ejercicio a ejercicio. No deja pasar al siguiente sin rellenar todas
+  las series, aunque se puede terminar antes, y se guarda en la hoja al finalizar. Lo que esté a medias se
+  conserva al cerrar la app. Antes de empezar se pueden copiar los kilos y repeticiones de ese mismo día de
+  cualquier semana anterior y, en cada ejercicio, repetir los de la última con un botón.
+- **Entrenos:** kilos, repeticiones y notas de cada serie, con el objetivo y lo hecho la semana anterior.
+  También se puede copiar aquí el entrenamiento de otra semana en cualquier día que esté sin rellenar.
+  Al llegar a la última pestaña se puede crear la siguiente, igual pero sin kilos ni repeticiones.
+- **Peso**, **Medidas** y **Revisión semanal:** se rellenan cada lunes. Lo que falte sigue como pendiente,
+  también de semanas anteriores, hasta que se rellena, con una notificación de Windows al día. Se avisa
+  desde la semana en que se conecta la hoja.
+- **Comida:** comida base con su horario, alternativas y suplementos. Solo lectura.
+
+Antes de escribir se comprueba que cada celda sigue como estaba; si la hoja ha cambiado, no se guarda
+nada y se avisa. Las pestañas y columnas se buscan por su nombre: si se renombran, dejan de encontrarse.
+
+### Conectar la hoja de Google
+
+Se hace una vez en cada equipo:
+
+1. Entra en [console.cloud.google.com](https://console.cloud.google.com) y crea un proyecto.
+2. En **APIs y servicios > Biblioteca**, activa **Google Sheets API**.
+3. En **Google Auth Platform**, configura la aplicación con público **Externo** y, en **Público**,
+   añade tu correo como usuario de prueba. En modo de prueba el permiso caduca cada 7 días: la app
+   pedirá volver a conectar, sin escribir otra vez los datos. Para evitarlo hay que publicarla, y Google
+   pide una página principal y una política de privacidad públicas.
+4. En **Clientes**, crea uno de tipo **App de escritorio** y copia su ID y su secreto.
+5. En la app, abre **Salud**, pega el enlace de la hoja, el ID y el secreto, y da permiso en el navegador.
+   La app recuerda el último enlace; para que salga puesto desde el principio, añádelo a `.env` como
+   `VITE_HEALTH_SHEET_URL`.
+   Google avisará de que no ha verificado la aplicación: es la tuya, así que puedes continuar.
+
+El permiso de Google vale para todas tus hojas de cálculo, aunque la app solo usa la que indiques. Se
+guarda cifrado en este equipo, fuera del proyecto y de Supabase. Con **Desconectar** se borra y se retira.
+
 ## Puesta en marcha
 
 Necesitas Node.js 24 o posterior y pnpm.
