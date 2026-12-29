@@ -13,8 +13,10 @@ export interface SheetTab {
 /** Lo que el módulo necesita de una hoja de cálculo. */
 export interface Spreadsheet {
   tabs(): Promise<SheetTab[]>
-  /** Contenido de cada pestaña, en el mismo orden. */
-  read(titles: string[]): Promise<Grid[]>
+  /** Contenido de cada pestaña, en el mismo orden. Las fechas, como se ven o como número. */
+  read(titles: string[], dates?: 'text' | 'number'): Promise<Grid[]>
+  /** De esas celdas, las que la hoja enseña como fecha u hora. Posiciones desde cero. */
+  dateCells(title: string, cells: string[]): Promise<{ row: number; column: number }[]>
   write(title: string, cells: { cell: string; value: CellValue }[]): Promise<void>
   /** Cambios de estructura: se aplican todos o ninguno. */
   change(requests: object[]): Promise<void>
@@ -46,6 +48,38 @@ const valuesSchema = z.object({
         .default([])
     })
   )
+})
+
+const formatsSchema = z.object({
+  sheets: z
+    .array(
+      z.object({
+        data: z
+          .array(
+            z.object({
+              startRow: z.number().default(0),
+              startColumn: z.number().default(0),
+              rowData: z
+                .array(
+                  z.object({
+                    values: z
+                      .array(
+                        z.object({
+                          userEnteredFormat: z
+                            .object({ numberFormat: z.object({ type: z.string() }).optional() })
+                            .optional()
+                        })
+                      )
+                      .default([])
+                  })
+                )
+                .default([])
+            })
+          )
+          .default([])
+      })
+    )
+    .default([])
 })
 
 const quote = (title: string): string => `'${title.replaceAll("'", "''")}'`
@@ -90,16 +124,33 @@ export function createSpreadsheet(id: string, access: () => Promise<string>): Sp
       return sheets.map(({ properties: { sheetId, ...tab } }) => ({ id: sheetId, ...tab }))
     },
 
-    async read(titles) {
+    async read(titles, dates = 'text') {
       if (titles.length === 0) return []
       const params = new URLSearchParams({
         valueRenderOption: 'UNFORMATTED_VALUE',
-        // Las fechas, como se ven: la hoja convierte en fecha algunas horas de sueño, como «5-7».
-        dateTimeRenderOption: 'FORMATTED_STRING'
+        // Como se ven, en general: la hoja convierte en fecha algunas horas de sueño, como «5-7».
+        dateTimeRenderOption: dates === 'text' ? 'FORMATTED_STRING' : 'SERIAL_NUMBER'
       })
       for (const title of titles) params.append('ranges', quote(title))
       const { valueRanges } = valuesSchema.parse(await call(`/values:batchGet?${params}`))
       return valueRanges.map((range) => range.values)
+    },
+
+    async dateCells(title, cells) {
+      const params = new URLSearchParams({
+        fields:
+          'sheets.data(startRow,startColumn,rowData.values.userEnteredFormat.numberFormat.type)'
+      })
+      for (const cell of cells) params.append('ranges', `${quote(title)}!${cell}`)
+      const { sheets } = formatsSchema.parse(await call(`?${params}`))
+      return sheets
+        .flatMap(({ data }) => data)
+        .filter(({ rowData }) =>
+          ['DATE', 'TIME', 'DATE_TIME'].includes(
+            rowData[0]?.values[0]?.userEnteredFormat?.numberFormat?.type ?? ''
+          )
+        )
+        .map(({ startRow, startColumn }) => ({ row: startRow, column: startColumn }))
     },
 
     async write(title, cells) {

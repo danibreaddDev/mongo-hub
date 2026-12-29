@@ -8,7 +8,14 @@ import {
   weekdayName,
   type CellWrite
 } from '@shared/health'
-import { loadRanges, columnName, parseCheckIns, parseFood, parseTraining } from '@shared/health-sheet'
+import {
+  columnName,
+  loadRanges,
+  parseCheckIns,
+  parseFood,
+  parseTraining,
+  withRealLoads
+} from '@shared/health-sheet'
 import { sheetIdFrom, type Spreadsheet } from '../src/main/google-sheets'
 import { createHealthSheetStore } from '../src/main/health-sheet-store'
 import {
@@ -133,6 +140,18 @@ describe('revisiones pendientes', () => {
 })
 
 describe('pestañas de entreno con otra forma', () => {
+  it('lee los kilos que la hoja enseña como fecha', () => {
+    const grid = trainingGrid(true)
+    const numbers = trainingGrid(true)
+    grid[4]![8] = '11.1'
+    numbers[4]![8] = 12.5
+    // Escrito a mano como 12.5 y convertido en el 12 de mayo: vale lo que se ve.
+    grid[4]![10] = '12.5'
+    numbers[4]![10] = 46154
+    const [set1, set2] = parseTraining(withRealLoads(grid, numbers))[0]!.exercises[0]!.sets
+    expect([set1!.load.value, set2!.load.value]).toEqual([12.5, '12.5'])
+  })
+
   it('admite una columna sin título entre los kilos y las repeticiones', () => {
     const grid = trainingGrid(true).map((row) =>
       row.length > 11 ? [...row.slice(0, 11), '', ...row.slice(11)] : row
@@ -216,9 +235,11 @@ describe('escritura en la hoja', () => {
     tabs: async () =>
       tabs.map(({ id, title, hidden }, index) => ({ id, title, hidden, index })),
     read: async (titles) => titles.map((title) => tabs.find((tab) => tab.title === title)!.grid),
+    dateCells: async () => dates,
     write: async (title, cells) => void written.push([title, cells]),
     change: async (requests) => void changes.push(...requests)
   }
+  let dates: { row: number; column: number }[]
   const store = createHealthSheetStore(sheet)
   const gridOf = (title: string) => tabs.find((tab) => tab.title === title)!.grid
 
@@ -226,6 +247,7 @@ describe('escritura en la hoja', () => {
     tabs = fakeTabs()
     written = []
     changes = []
+    dates = []
   })
 
   const weightWrite = async (next: number): Promise<CellWrite> => ({
@@ -240,6 +262,27 @@ describe('escritura en la hoja', () => {
       { ...measures!.waist, next: null }
     ])
     expect(written).toEqual([['PERÍMETROS REVISIÓN ', [{ cell: 'G6', value: 91.5 }]]])
+  })
+
+  it('quita el formato de fecha de las casillas en las que escribe un número', async () => {
+    dates = [{ row: 4, column: 8 }]
+    const { load } = (await store.training('10')).days[0]!.exercises[0]!.sets[0]!
+    await store.saveTraining('10', [{ ...load, next: 12.5 }])
+    expect(changes).toEqual([
+      {
+        updateCells: {
+          range: {
+            sheetId: 10,
+            startRowIndex: 4,
+            endRowIndex: 5,
+            startColumnIndex: 8,
+            endColumnIndex: 9
+          },
+          fields: 'userEnteredFormat.numberFormat'
+        }
+      }
+    ])
+    expect(written).toEqual([['10', [{ cell: 'I5', value: 12.5 }]]])
   })
 
   it('no pisa un valor que ha cambiado mientras tanto', async () => {

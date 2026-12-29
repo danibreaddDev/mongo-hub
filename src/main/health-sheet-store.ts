@@ -17,7 +17,13 @@ import {
   type Training,
   type TrainingDay
 } from '@shared/health'
-import { loadRanges, parseCheckIns, parseFood, parseTraining } from '@shared/health-sheet'
+import {
+  loadRanges,
+  parseCheckIns,
+  parseFood,
+  parseTraining,
+  withRealLoads
+} from '@shared/health-sheet'
 import type { SheetTab, Spreadsheet } from './google-sheets'
 
 /** Pestañas que se leen de una vez al buscar la semana en curso. */
@@ -60,6 +66,33 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
     return { weeks: parseCheckIns(byKind<Grid>(grids)), titles: byKind(names) }
   }
 
+  /** Quita el formato de fecha: si no, la hoja enseñaría 12,5 kg como «11.1». */
+  const showAsNumbers = async (title: string, cells: string[]) => {
+    if (cells.length === 0) return
+    const dates = await sheet.dateCells(title, cells)
+    if (dates.length === 0) return
+    const sheetId = (await sheet.tabs()).find((tab) => tab.title === title)?.id
+    await sheet.change(
+      dates.map(({ row, column }) => ({
+        updateCells: {
+          range: {
+            sheetId,
+            startRowIndex: row,
+            endRowIndex: row + 1,
+            startColumnIndex: column,
+            endColumnIndex: column + 1
+          },
+          fields: 'userEnteredFormat.numberFormat'
+        }
+      }))
+    )
+  }
+
+  const readTrainingGrids = async (titles: string[]): Promise<Grid[]> => {
+    const [grids, numbers] = await Promise.all([sheet.read(titles), sheet.read(titles, 'number')])
+    return grids.map((grid, index) => withRealLoads(grid, numbers[index] ?? []))
+  }
+
   /**
    * Escribe solo si cada celda sigue siendo la misma y con lo que tenía al leerla: el entrenador
    * puede estar cambiando la hoja a la vez.
@@ -77,6 +110,10 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
         )
       }
     }
+    await showAsNumbers(
+      title,
+      changes.filter(({ next }) => typeof next === 'number').map(({ cell }) => cell)
+    )
     await sheet.write(
       title,
       changes.map(({ cell, next }) => ({ cell, value: next }))
@@ -86,7 +123,7 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
   const readTraining = async (title: string): Promise<{ grid: Grid; days: TrainingDay[] }> => {
     // Si no, se podría pedir escribir en cualquier otra pestaña.
     if (trainingNumber(title) === null) throw new HealthError('Esa pestaña no es de entreno.')
-    const [grid = []] = await sheet.read([title])
+    const [grid = []] = await readTrainingGrids([title])
     return { grid, days: parseTraining(grid) }
   }
 
@@ -113,7 +150,7 @@ export function createHealthSheetStore(sheet: Spreadsheet) {
       let first: Training | undefined
       for (let end = candidates.length; end > 0; end -= TABS_PER_READ) {
         const group = candidates.slice(Math.max(end - TABS_PER_READ, 0), end)
-        const grids = await sheet.read(group.map((tab) => tab.title))
+        const grids = await readTrainingGrids(group.map((tab) => tab.title))
         const weeks = group.map((tab, index) => ({
           tabs,
           tab: tab.title,

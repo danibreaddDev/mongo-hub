@@ -177,6 +177,27 @@ export const loadRanges = (grid: Grid) =>
         }))
     )
 
+/** Lo máximo que se puede apuntar en una serie. Una fecha de verdad es un número mucho mayor. */
+const MAX_LOAD = 1000
+
+/**
+ * Algunas casillas de kilos tienen formato de fecha y enseñan 12,5 como «11.1». `numbers` es la
+ * misma pestaña con las fechas como número, de donde se saca el valor real.
+ */
+export function withRealLoads(grid: Grid, numbers: Grid): Grid {
+  const result = grid.map((row) => [...row])
+  for (const range of loadRanges(grid)) {
+    for (let row = range.startRowIndex; row < range.endRowIndex; row++) {
+      for (let column = range.startColumnIndex; column < range.endColumnIndex; column++) {
+        const value = numbers[row]?.[column]
+        if (typeof result[row]?.[column] !== 'string' || typeof value !== 'number') continue
+        if (value <= MAX_LOAD) result[row]![column] = value
+      }
+    }
+  }
+  return result
+}
+
 /** «70x6, 12,5x8, x» → «70 × 6», «12,5 × 8». */
 const parsePrevious = (value: CellValue | undefined): string[] =>
   text(value)
