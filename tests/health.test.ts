@@ -217,9 +217,12 @@ describe('entrenamiento de hoy', () => {
     expect(missing).toEqual(['OTRA MÁQUINA'])
   })
 
-  it('pasa a la siguiente si ese día u otro posterior ya está hecho', () => {
+  it('no pasa a la siguiente si lo último apuntado es el entreno de hoy', () => {
     const days = parseTraining(trainingGrid(true))
-    expect(startsNewWeek(days, 'LUNES')).toBe(true)
+    expect(startsNewWeek(days, 'LUNES')).toBe(false)
+  })
+
+  it('pasa a la siguiente si ya hay algo de un día posterior', () => {
     const grid = trainingGrid(false)
     grid[9]![8] = 50
     expect(startsNewWeek(parseTraining(grid), 'LUNES')).toBe(true)

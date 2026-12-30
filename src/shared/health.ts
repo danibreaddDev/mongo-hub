@@ -377,10 +377,11 @@ export function copyableSets(
 }
 
 /**
- * Si hoy ya toca otra pestaña: la última usada tiene datos de este día o de uno posterior, así que
- * es la de la semana pasada.
+ * Si hoy ya toca otra pestaña: la última usada tiene datos de un día posterior, así que es la de la
+ * semana pasada. Si lo último apuntado es justo este día, se entiende que es el entreno de hoy,
+ * escrito a mano en la hoja.
  */
 export function startsNewWeek(days: TrainingDay[], today: string): boolean {
   const position = days.findIndex((day) => day.day === today)
-  return position >= 0 && hasTrainingData(days.slice(position))
+  return position >= 0 && hasTrainingData(days.slice(position + 1))
 }

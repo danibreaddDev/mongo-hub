@@ -203,12 +203,14 @@ function Start({
   const position = training.tabs.indexOf(training.tab)
   const nearby = training.tabs.slice(Math.max(position - 1, 0), position + 2)
   const started = day.exercises.filter(isStarted).length
+  // Por ejemplo, si se ha escrito a mano en la hoja.
+  const done = started === day.exercises.length
 
   return (
     <div className="workout">
       <h2>{dayTitle(day)}</h2>
       <div className="workout-tab">
-        <label htmlFor="workout-tab">Se guardará en la pestaña</label>
+        <label htmlFor="workout-tab">{done ? 'Pestaña' : 'Se guardará en la pestaña'}</label>
         <select
           id="workout-tab"
           value={training.tab}
@@ -219,7 +221,14 @@ function Start({
           ))}
         </select>
       </div>
-      {started > 0 && (
+      {done && (
+        <p>
+          Este entrenamiento ya está apuntado en la hoja. Puedes corregirlo en{' '}
+          <Link to="/salud/entrenos">Entrenos</Link> o, si aún no has hecho el de hoy, elegir otra
+          pestaña.
+        </p>
+      )}
+      {started > 0 && !done && (
         <p className="hint">
           En esa pestaña ya hay {started} de {day.exercises.length} ejercicios con datos.
         </p>
@@ -229,15 +238,21 @@ function Start({
           <li key={exercise.notes.cell}>
             {exercise.name}{' '}
             <span className="hint">
-              {exercise.sets.length} {exercise.sets.length === 1 ? 'serie' : 'series'}
+              {isStarted(exercise)
+                ? doneSets(exercise)
+                : `${exercise.sets.length} ${exercise.sets.length === 1 ? 'serie' : 'series'}`}
             </span>
           </li>
         ))}
       </ol>
-      <CopyPrevious key={training.tab + JSON.stringify(day)} training={training} day={day} />
-      <button className="primary" onClick={onStart}>
-        <Play size={18} aria-hidden /> Empezar entrenamiento
-      </button>
+      {!done && (
+        <>
+          <CopyPrevious key={training.tab + JSON.stringify(day)} training={training} day={day} />
+          <button className="primary" onClick={onStart}>
+            <Play size={18} aria-hidden /> {started > 0 ? 'Seguir' : 'Empezar'} entrenamiento
+          </button>
+        </>
+      )}
     </div>
   )
 }

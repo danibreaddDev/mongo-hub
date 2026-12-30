@@ -167,7 +167,7 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-29 | Pestañas, columnas y semanas se buscan por su nombre o número, no por su posición ni su fecha | Las filas cambian de una semana a otra, y en «Revisión semanal» hay fechas mal puestas |
 | 2026-12-29 | Las revisiones de los lunes siguen pendientes hasta rellenarlas, desde la semana en que se conecta la hoja | Que no se olvide ninguna, sin reclamar huecos antiguos |
 | 2026-12-29 | Al crear una semana de entreno se vacían los kilos y las repeticiones, pero no las notas | El entrenador conserva en ellas la variante del ejercicio |
-| 2026-12-29 | El Diario usa la última pestaña con datos o, si ese día o uno posterior ya está hecho en ella, la siguiente; se puede cambiar antes de empezar | Las pestañas de entreno no llevan fecha |
+| 2026-12-29 | El Diario usa la última pestaña con datos o, si ya tiene algo de un día posterior, la siguiente; se puede cambiar antes de empezar | Las pestañas de entreno no llevan fecha. Si lo último apuntado es justo el día de hoy, se da por hecho a mano en la hoja (cambiado el 2026-12-30) |
 | 2026-12-29 | El Diario escribe en la hoja solo al finalizar, y mientras tanto guarda lo apuntado en el equipo | Que el entrenador no vea entrenos a medias y no se pierda nada si se cierra la app |
 | 2026-12-29 | Al terminar antes, el Diario solo guarda los ejercicios a los que se ha llegado | Lo copiado de otra semana no debe constar como hecho |
 | 2026-12-29 | Las pestañas de entreno se reconocen por empezar por un número, y sus series por la cabecera aunque haya una columna en medio | El entrenador añade pestañas a mano y alguna ya ha tenido otra forma |
