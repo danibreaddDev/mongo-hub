@@ -97,7 +97,8 @@ la app la lee cada vez y escribe solo en las celdas que rellena el usuario.
   las series, aunque se puede terminar antes, y se guarda en la hoja al finalizar. Lo que esté a medias se
   conserva al cerrar la app. Antes de empezar se pueden copiar los kilos y repeticiones de ese mismo día de
   cualquier semana anterior y, en cada ejercicio, repetir los de la última con un botón. Cada ejercicio
-  enseña también la estimación del Resumen.
+  enseña también la estimación del Resumen. Si el entrenamiento de hoy ya se ha escrito a mano en la hoja,
+  lo muestra como hecho.
 - **Entrenos:** kilos, repeticiones y notas de cada serie, con el objetivo y lo hecho la semana anterior.
   También se puede copiar aquí el entrenamiento de otra semana en cualquier día que esté sin rellenar.
   Al llegar a la última pestaña se puede crear la siguiente, igual pero sin kilos ni repeticiones.
