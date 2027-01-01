@@ -115,9 +115,10 @@ Se lee al abrir la app y cada 6 o 7 horas, porque los bancos limitan las consult
 
 - se une al cobro de una suscripción, a la nómina o a lo apuntado a mano si coincide, sin contarlo otra vez;
 - salda la deuda si es el pago de una persona que aparece en el concepto;
+- si va a Revolut o viene de allí, sale como traspaso y no suma;
 - si no, se apunta como ingreso o gasto.
 
-Nada se queda por revisar. Si uno es un traspaso entre cuentas propias o el pago de una deuda, se cambia
+Nada se queda por revisar. Si uno es otro traspaso entre cuentas propias o el pago de una deuda, se cambia
 al pulsarlo, y los siguientes traspasos con el mismo concepto dejan de sumar solos.
 
 También se lee el saldo de la cuenta, que se guarda solo en el equipo.

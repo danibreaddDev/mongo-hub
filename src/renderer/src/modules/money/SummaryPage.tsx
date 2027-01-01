@@ -9,6 +9,7 @@ import { useMoney } from './MoneyLayout'
 import { monthName } from './month-name'
 import { MovementList, movementRows, type MovementRow } from './MovementList'
 import { plannedText } from './planned-text'
+import { TransferHint } from './TransferHint'
 import { useBanks } from './use-banks'
 import { YearChart } from './YearChart'
 
@@ -87,6 +88,7 @@ export function SummaryPage() {
           )}
         </dl>
         {planned && <p className="hint">Incluye lo previsto: {planned}.</p>}
+        <TransferHint month={month} />
         {expected !== null && (
           <p className="hint">
             El saldo estimado parte del de hoy y cuenta solo lo previsto en esta cuenta, no los gastos

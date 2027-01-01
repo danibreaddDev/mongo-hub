@@ -20,6 +20,7 @@ import { MovementList, movementRows, type MovementRow } from './MovementList'
 import { plannedText } from './planned-text'
 import { SubscriptionDialog } from './SubscriptionDialog'
 import { TransactionDialog } from './TransactionDialog'
+import { TransferHint } from './TransferHint'
 import { YearAmountsDialog } from './YearAmountsDialog'
 
 export function TransactionsPage() {
@@ -118,6 +119,8 @@ export function TransactionsPage() {
           Los totales incluyen lo previsto: {plannedText(totalsOf(planned))}.
         </p>
       )}
+
+      <TransferHint month={month} />
 
       {rows.length === 0 ? (
         <p className="hint">No hay movimientos en {monthName(month)}.</p>

@@ -5,6 +5,7 @@ import {
   readableConcept,
   readMoney,
   resolveMovement,
+  revolutTransfers,
   uncountedMovements
 } from '@shared/bank-movements'
 import {
@@ -231,9 +232,8 @@ test('traspasos y bizums entran solos, sin dar por pagada una deuda que no nombr
   await arrive({ type: 'income', amount: 5, concept: 'BIZUM RECIBIDO' })
   await arrive({ type: 'income', amount: 3, concept: 'BIZUM DE ANA' })
   await arrive({ amount: 100, concept: 'TRASPASO A CUENTA' })
-  await arrive({ amount: 50, concept: 'REVOLUT RECARGA' })
   const { list, data } = await read('2026-02-12')
-  expect(list).toHaveLength(6)
+  expect(list).toHaveLength(5)
   expect(uncountedMovements(data, '2026-02-12')).toEqual([])
   expect(data.subscriptions.find((item) => item.id === id)!.members[0]!.payments).toEqual([])
 })
@@ -245,6 +245,41 @@ test('el concepto del banco se enseña legible, con las iniciales de quien es', 
   expect(initials('BIZUM DE ANA LÓPEZ')).toBe('AL')
   expect(initials('Compra')).toBe('C')
   expect(initials('1234')).toBe('')
+})
+
+test('lo de Revolut es un traspaso y no suma, aunque coincida con el importe de un cobro', async () => {
+  await subscribe()
+  await arrive({ amount: 15, concept: 'REVOLUT**1234* DUBLIN' })
+  await arrive({ type: 'income', amount: 20, concept: 'TRANSFERENCIA REVOLUT' })
+  await arrive({ amount: 7, concept: 'REVOLUTION BAR' })
+  const { list, data } = await read('2026-02-12')
+  expect(list).toEqual([
+    ['2026-02-10', 'expense', 15, 'Series'],
+    ['2026-02-10', 'expense', 7, 'REVOLUTION BAR']
+  ])
+  expect(
+    uncountedMovements(data, '2026-02-12')
+      .map(({ name }) => name)
+      .sort()
+  ).toEqual(['Traspaso a Revolut', 'Traspaso desde Revolut'])
+  expect(revolutTransfers(data.movements, '2026-02')).toEqual({ sent: 15, returned: 20 })
+  expect(revolutTransfers(data.movements, '2026-03')).toEqual({ sent: 0, returned: 0 })
+})
+
+test('lo de Revolut ya apuntado deja de sumar, salvo lo que se haya editado', async () => {
+  const before = async (reference: string, concept: string) => {
+    const transaction = await note({ concept, source: `bank:${reference}` })
+    await arrive({ reference, concept, linkedTo: transaction.id })
+    return transaction
+  }
+  await before('a', 'REVOLUT RECARGA')
+  const edited = await before('b', 'REVOLUT TARJETA')
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  const { id, createdAt: _created, updatedAt: _updated, ...input } = edited
+  await repository.transactions.update(id, { ...input, category: 'Ocio' })
+  const expected = [['2026-02-10', 'expense', 10, 'REVOLUT TARJETA']]
+  expect((await read('2026-02-12')).list).toEqual(expected)
+  expect((await read('2026-02-12')).list).toEqual(expected)
 })
 
 test('recuerda lo que se decide con cada concepto', async () => {
@@ -259,13 +294,21 @@ test('recuerda lo que se decide con cada concepto', async () => {
   // Si se cambia de idea, vale la última decisión.
   const changed = next.data.movements[0]!
   await new Promise((resolve) => setTimeout(resolve, 5))
-  await resolveMovement(repository, next.data, changed, { kind: 'new', category: 'Ocio' })
+  await resolveMovement(repository, next.data, changed, {
+    kind: 'new',
+    category: 'Ocio',
+    chosen: true
+  })
   await arrive({ concept: 'REVOLUT 9012 RECARGA', amount: 70 })
   const last = await read('2026-02-12')
-  expect(last.data.transactions.map(({ amount, category }) => [amount, category]).sort()).toEqual([
+  const chosen = [
     [50, 'Ocio'],
     [70, 'Ocio']
-  ])
+  ]
+  const shown = (data: typeof last.data) =>
+    data.transactions.map(({ amount, category }) => [amount, category]).sort()
+  expect(shown(last.data)).toEqual(chosen)
+  expect(shown((await read('2026-02-12')).data)).toEqual(chosen)
 })
 
 test('todo lo del banco se ve: sumado en la app o con el motivo por el que no suma', async () => {

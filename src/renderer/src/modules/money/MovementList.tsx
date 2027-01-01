@@ -78,8 +78,9 @@ export function movementRows(
       }
     }),
     ...uncountedMovements(data).map(
-      ({ movement, reason }): MovementRow => ({
+      ({ movement, name, reason }): MovementRow => ({
         ...movement,
+        concept: name ?? movement.concept,
         entity: bankLabel(movement.bank),
         notes: [reason],
         counts: false,

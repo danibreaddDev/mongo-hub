@@ -12,6 +12,7 @@ import { expenseDebts, memberCharges, memberDebt, type ExpenseDebt } from './deb
 import { later, localDate, shiftDay } from './event-dates'
 import {
   daysBetween,
+  totalsOf,
   type BankMovement,
   type Member,
   type MoneyRepository,
@@ -46,7 +47,8 @@ export type Resolution =
   | { kind: 'member'; subscription: Subscription; member: Member; charge: string | null }
   /** Pago de una persona por un gasto. */
   | { kind: 'debt'; expense: Transaction }
-  | { kind: 'new'; category: string | null }
+  /** Con chosen, lo ha dicho la persona y no se cambia solo. */
+  | { kind: 'new'; category: string | null; chosen?: boolean }
   | { kind: 'ignore' }
   /** Su cobro está previsto para dentro de unos días: se unirá entonces. */
   | { kind: 'wait'; concept: string; date: string }
@@ -71,6 +73,19 @@ const conceptKey = (concept: string): string =>
   words(concept)
     .filter((word) => !/\d/.test(word))
     .join(' ')
+
+/** Dinero que va a la cuenta de Revolut o vuelve de ella, leído desde otro banco. */
+const isRevolutTransfer = ({ bank, concept }: BankMovement): boolean =>
+  bankAccount(bank) !== 'revolut' && mentions(concept, 'Revolut')
+
+const sourceOf = ({ reference }: BankMovement): string => `bank:${reference}`
+const chosenSourceOf = (movement: BankMovement): string => `${sourceOf(movement)}:chosen`
+const isOwn = (movement: BankMovement, { source }: Transaction): boolean =>
+  source === sourceOf(movement) || source === chosenSourceOf(movement)
+
+/** Si la persona ha decidido que es un ingreso o un gasto, o lo ha editado. */
+const isChosen = ({ source, createdAt, updatedAt }: Transaction): boolean =>
+  updatedAt !== createdAt || (source?.endsWith(':chosen') ?? false)
 
 const isNear = (a: string, b: string, days: number): boolean => Math.abs(daysBetween(a, b)) <= days
 
@@ -132,17 +147,20 @@ export function suggest(
   const isElsewhere = (subscription?: Subscription): boolean =>
     subscription?.account === 'revolut' && bankAccount(bank) !== 'revolut'
 
+  const transfer = isRevolutTransfer(movement)
+
   const score = (expected: TransactionInput, margin: number, elsewhere: boolean): number => {
     const named = margin > 0 && mentions(concept, expected.concept)
     const exact = expected.amount === amount
     if (named && (exact || isClose(amount, expected.amount, margin))) return exact ? 3 : 2
-    return exact && !elsewhere ? 1 : 0
+    // Un traspaso puede tener por casualidad el importe de un cobro.
+    return exact && !elsewhere && !transfer ? 1 : 0
   }
   const subscriptionOf = (source: string | null): Subscription | undefined =>
     byId.get(source?.split(':')[1] ?? '')
 
   // Se cortó después de apuntarlo y antes de unirlo.
-  const own = transactions.find(({ source }) => source === `bank:${movement.reference}`)
+  const own = transactions.find((item) => isOwn(movement, item))
   if (own) return { kind: 'link', transaction: own }
 
   const recorded = transactions.flatMap((transaction) => {
@@ -227,8 +245,10 @@ export function suggest(
     if (debt) return debt.resolve(amount)
   }
 
-  const category = transactions.find(({ id }) => id === previous?.linkedTo)?.category ?? null
-  return { kind: 'new', category }
+  const before = transactions.find(({ id }) => id === previous?.linkedTo)
+  const category = before?.category ?? null
+  if (!transfer) return { kind: 'new', category }
+  return before && isChosen(before) ? { kind: 'new', category, chosen: true } : { kind: 'ignore' }
 }
 
 export interface DebtChoice {
@@ -348,7 +368,7 @@ export async function resolveMovement(
           concept: movement.concept,
           date,
           category: resolution.category,
-          source: `bank:${movement.reference}`,
+          source: resolution.chosen ? chosenSourceOf(movement) : sourceOf(movement),
           repeat: null,
           repeatFrom: null,
           repeatAmount: null,
@@ -374,7 +394,7 @@ export async function resolveMovement(
 
   // Si antes se había apuntado solo como otra cosa, deja de contar.
   const before = transactions.findIndex(
-    ({ id, source }) => id === movement.linkedTo && source === `bank:${movement.reference}`
+    (item) => item.id === movement.linkedTo && isOwn(movement, item)
   )
   if (before >= 0 && linkedTo !== movement.linkedTo) {
     await repository.transactions.remove(movement.linkedTo!)
@@ -392,6 +412,14 @@ export async function readMoney(
     repository.bankMovements.list()
   ])
   const data = { transactions, subscriptions, movements }
+  // Los de Revolut que se apuntaron solos como ingreso o gasto antes de reconocerlos.
+  const byId = new Map(transactions.map((item) => [item.id, item]))
+  for (const movement of movements.filter(isRevolutTransfer)) {
+    const recorded = byId.get(movement.linkedTo ?? '')
+    if (recorded && isOwn(movement, recorded) && !isChosen(recorded)) {
+      await resolveMovement(repository, data, movement, { kind: 'ignore' })
+    }
+  }
   const waiting = movements
     .filter(({ linkedTo }) => !linkedTo)
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -408,6 +436,8 @@ export async function readMoney(
 
 export interface UncountedMovement {
   movement: BankMovement
+  /** Más claro que el concepto del banco, si lo hay. */
+  name?: string
   /** Por qué no suma en los totales. */
   reason: string
 }
@@ -417,7 +447,11 @@ export function uncountedMovements(data: BankData, today = localDate()): Uncount
   const sources = new Set(data.transactions.map(({ source }) => source))
   return data.movements.flatMap((movement): UncountedMovement[] => {
     const { linkedTo } = movement
-    if (linkedTo === IGNORED) return [{ movement, reason: 'Traspaso, no suma' }]
+    if (linkedTo === IGNORED) {
+      if (!isRevolutTransfer(movement)) return [{ movement, reason: 'Traspaso, no suma' }]
+      const name = `Traspaso ${movement.type === 'expense' ? 'a' : 'desde'} Revolut`
+      return [{ movement, name, reason: 'No suma' }]
+    }
     if (linkedTo?.startsWith('payment:')) {
       // Si tiene su propio ingreso, ya sale con él.
       return sources.has(linkedTo) ? [] : [{ movement, reason: 'Pago de suscripción, ya sumado' }]
@@ -428,6 +462,19 @@ export function uncountedMovements(data: BankData, today = localDate()): Uncount
       resolution.kind === 'wait' ? `Ya previsto en ${resolution.concept}` : 'Aún sin apuntar'
     return [{ movement, reason }]
   })
+}
+
+/** Lo que se ha pasado a Revolut en un mes y lo que ha vuelto. */
+export function revolutTransfers(movements: BankMovement[], month: string) {
+  const { income, expense } = totalsOf(
+    movements.filter(
+      (movement) =>
+        movement.linkedTo === IGNORED &&
+        movement.date.startsWith(month) &&
+        isRevolutTransfer(movement)
+    )
+  )
+  return { sent: expense, returned: income }
 }
 
 const LINKING_WORDS = new Set(['a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'por', 'y'])

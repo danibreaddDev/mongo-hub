@@ -31,7 +31,7 @@ export function BankMovementDialog({
   const recorded = transactions.find(({ id }) => id === movement.linkedTo)
 
   const resolutionOf = (choice: string, category: string | null): Resolution => {
-    if (choice === 'new') return { kind: 'new', category }
+    if (choice === 'new') return { kind: 'new', category, chosen: true }
     if (choice === 'ignore') return { kind: 'ignore' }
     return debts[Number(choice)]!.resolve(movement.amount)
   }
