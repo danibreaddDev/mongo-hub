@@ -66,7 +66,8 @@ la contraseña de tu cuenta: usa una larga que no uses en otro sitio.
 
 - **Resumen:** saldo de cada cuenta y su estimación a fin de mes, ingresos y gastos del mes, lo
   próximo, lo último y la previsión del año.
-- **Movimientos:** una fila por movimiento de cada mes, con su entidad, totales y balance. Los que se repiten,
+- **Movimientos:** una fila por movimiento de cada mes, con su entidad y una etiqueta (ingreso, gasto o
+  traspaso), totales y balance, de todas las cuentas o de una. Los que se repiten,
   como la nómina, se apuntan solos cada semana, mes, trimestre, semestre o año, y cada fecha puede
   tener su propio importe.
   Con el banco conectado, entran solos los de la cuenta.

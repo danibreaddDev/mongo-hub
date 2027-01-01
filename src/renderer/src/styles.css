@@ -1474,11 +1474,38 @@ main > .page-header + section {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.movements .income {
+.movements b.income {
   color: var(--income);
 }
 .movements .uncounted :is(strong, b) {
   color: var(--muted);
+}
+
+.movements .tag {
+  --tint: var(--muted);
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+  color: var(--tint);
+  font-size: 0.8rem;
+}
+.movements .tag.income {
+  --tint: var(--income);
+}
+.movements .tag.expense {
+  --tint: var(--danger);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.filters [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Resumen del año */

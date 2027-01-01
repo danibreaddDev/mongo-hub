@@ -10,7 +10,10 @@ export interface Upcoming extends TransactionInput {
 }
 
 /** La cuenta en la que se vio lo que se repite, o la del banco si aún no se ha visto en ninguna. */
-function accountOf({ id, source }: Transaction, { movements }: BankData): Account {
+export function accountOf(
+  { id, source }: Transaction,
+  { movements }: Pick<BankData, 'movements'>
+): Account {
   const previous = source?.startsWith('repeat:') ? source.slice('repeat:'.length) : undefined
   const movement =
     movements.find(({ linkedTo }) => linkedTo === id) ??

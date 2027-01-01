@@ -193,3 +193,4 @@ y con qué frecuencia lo voy a usar.
 | 2027-01-01 | Si un banco falla al leer, los demás se leen y se guardan igual | El fallo de uno no debe perder los movimientos del otro |
 | 2027-01-01 | De Revolut solo se leen las cuentas en euros | La app no lleva otras monedas y su saldo dejaría el total sin calcular |
 | 2027-01-01 | Cada cuenta tiene su tarjeta con el saldo y su estimación a fin de mes, sin sumarlos | Interesa saber cuánto hay en cada sitio; lo que se repite se espera donde llegó la última vez |
+| 2027-01-01 | Movimientos se filtra por cuenta y los totales son los de lo que se ve | Sirve para compararlo con la app de cada banco |

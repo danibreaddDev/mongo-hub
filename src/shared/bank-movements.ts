@@ -522,7 +522,7 @@ export function uncountedMovements(data: BankData, today = localDate()): Uncount
     const { linkedTo } = movement
     if (linkedTo === IGNORED) {
       const other = transfers.get(movement.id)
-      if (!other) return [{ movement, reason: 'Traspaso, no suma' }]
+      if (!other) return [{ movement, reason: 'No suma' }]
       const name = `Traspaso ${movement.type === 'expense' ? 'a' : 'desde'} ${other}`
       return [{ movement, name, reason: 'No suma' }]
     }

@@ -325,7 +325,7 @@ test('todo lo del banco se ve: sumado en la app o con el motivo por el que no su
   expect(uncounted.map(({ movement, reason }) => [movement.concept, reason]).sort()).toEqual([
     ['BIZUM DE ANA', 'Pago de suscripción, ya sumado'],
     ['GIMNASIO', 'Ya previsto en Gimnasio'],
-    ['TRASPASO', 'Traspaso, no suma']
+    ['TRASPASO', 'No suma']
   ])
   const shown = new Set(data.transactions.map(({ id }) => id))
   const counted = data.movements.filter(({ linkedTo }) => shown.has(linkedTo ?? ''))
