@@ -158,6 +158,20 @@ const MIGRATIONS = [
   `
   ALTER TABLE money_transactions ADD COLUMN repeat_amount REAL CHECK (repeat_amount > 0);
   ALTER TABLE money_transactions ADD COLUMN repeat_amounts TEXT NOT NULL DEFAULT '{}';
+  `,
+  `
+  CREATE TABLE money_bank_movements (
+    id TEXT PRIMARY KEY,
+    reference TEXT NOT NULL UNIQUE,
+    bank TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('expense', 'income')),
+    amount REAL NOT NULL CHECK (amount > 0),
+    concept TEXT NOT NULL,
+    date TEXT NOT NULL,
+    linked_to TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
   `
 ]
 

@@ -152,6 +152,19 @@ export const subscriptionSchema = z
     message: 'Entre todos pagan más de lo que cuesta la suscripción'
   })
 
+/** Movimiento leído del banco. */
+export const bankMovementSchema = z.object({
+  /** Identifica el movimiento en su cuenta: no puede haber dos iguales. */
+  reference: z.string().min(1),
+  bank: z.string().min(1),
+  type: z.enum(TRANSACTION_TYPES),
+  amount: positiveAmount,
+  concept: z.string().min(1).max(200),
+  date: isoDate,
+  /** El movimiento de la app o el pago con el que se ha unido; null si está por revisar. */
+  linkedTo: optionalText()
+})
+
 export type MemberShare = z.output<typeof memberShareSchema>
 export type DebtPayment = z.output<typeof debtPaymentSchema>
 export type Member = z.output<typeof memberSchema>
@@ -160,10 +173,14 @@ export type Transaction = TransactionInput & Stored
 export type SubscriptionInput = z.output<typeof subscriptionSchema>
 export type Subscription = SubscriptionInput & Stored
 
+export type BankMovementInput = z.output<typeof bankMovementSchema>
+export type BankMovement = BankMovementInput & Stored
+
 /** Contrato de datos del módulo. */
 export interface MoneyRepository {
   transactions: CollectionStore<Transaction, TransactionInput>
   subscriptions: CollectionStore<Subscription, SubscriptionInput>
+  bankMovements: CollectionStore<BankMovement, BankMovementInput>
 }
 
 const euros = new Intl.NumberFormat('es-ES', {

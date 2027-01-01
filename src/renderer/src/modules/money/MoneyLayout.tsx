@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router'
-import type { Subscription, Transaction } from '@shared/money'
+import type { BankMovement, Subscription, Transaction } from '@shared/money'
 import { supabase } from '../../session/supabase'
+import { readBanks } from './bank'
 import { loadMoney } from './load-money'
 
 interface MoneyData {
   /** Del más reciente al más antiguo. */
   transactions: Transaction[]
   subscriptions: Subscription[]
+  /** Lo leído del banco. */
+  movements: BankMovement[]
   /** Vuelve a leer los datos después de guardar o eliminar. */
   reload: () => Promise<void>
 }
@@ -30,11 +33,12 @@ export function MoneyLayout() {
 
   const reload = useCallback(async () => {
     try {
-      const { transactions, subscriptions } = await loadMoney()
+      const { transactions, subscriptions, movements } = await loadMoney()
       setData({
         // Los del mismo día conservan el orden en que se apuntaron.
         transactions: transactions.sort((a, b) => b.date.localeCompare(a.date)),
-        subscriptions
+        subscriptions,
+        movements
       })
       setFailure('')
     } catch (error) {
@@ -43,7 +47,13 @@ export function MoneyLayout() {
     }
   }, [])
 
-  useEffect(() => void reload(), [reload])
+  useEffect(() => {
+    void reload()
+    // El banco tarda más: se ve lo guardado y se añade lo nuevo al llegar.
+    readBanks()
+      .then(({ added }) => (added > 0 ? reload() : undefined))
+      .catch(console.error)
+  }, [reload])
 
   if (failure) {
     return (

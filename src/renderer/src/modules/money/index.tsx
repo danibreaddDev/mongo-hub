@@ -1,9 +1,10 @@
-import { ArrowLeftRight, CalendarClock, ChartColumn, HandCoins } from 'lucide-react'
+import { ArrowLeftRight, CalendarClock, ChartColumn, HandCoins, Wallet } from 'lucide-react'
 import type { HubModule } from '..'
 import { DebtsPage } from './DebtsPage'
 import { MoneyLayout } from './MoneyLayout'
 import { PaymentNotifier } from './PaymentNotifier'
 import { SubscriptionsPage } from './SubscriptionsPage'
+import { SummaryPage } from './SummaryPage'
 import { TransactionsPage } from './TransactionsPage'
 import { YearPage } from './YearPage'
 
@@ -13,13 +14,14 @@ export const moneyModule: HubModule = {
   Layout: MoneyLayout,
   Background: PaymentNotifier,
   pages: [
-    { path: 'resumen', name: 'Resumen', icon: ChartColumn, element: <YearPage /> },
+    { path: 'resumen', name: 'Resumen', icon: Wallet, element: <SummaryPage /> },
     {
       path: 'movimientos',
-      name: 'Ingresos y gastos',
+      name: 'Movimientos',
       icon: ArrowLeftRight,
       element: <TransactionsPage />
     },
+    { path: 'anual', name: 'Previsión anual', icon: ChartColumn, element: <YearPage /> },
     {
       path: 'suscripciones',
       name: 'Suscripciones',

@@ -140,6 +140,11 @@ test('los datos monetarios solo los ve su dueño', async () => {
       'money_subscriptions',
       'name, amount, cycle, billing_date, account, reminder_days, status',
       "'Música', 10.99, 'monthly', '2026-12-31', 'revolut', 3, 'active'"
+    ],
+    [
+      'money_bank_movements',
+      'reference, bank, type, amount, concept, date',
+      "'a-0', 'cajamar', 'expense', 12.99, 'Cena', '2026-12-01'"
     ]
   ]) {
     await as(ANA, `insert into ${table} (${columns}) values (${values})`)

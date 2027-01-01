@@ -64,10 +64,14 @@ la contraseña de tu cuenta: usa una larga que no uses en otro sitio.
 
 ## Módulo monetario
 
-- **Resumen:** ingresos frente a gastos de cada año, mes a mes y por categoría.
-- **Ingresos y gastos:** movimientos de cada mes, con categoría, totales y balance. Los que se repiten,
+- **Resumen:** saldo de cada cuenta y su estimación a fin de mes, ingresos y gastos del mes, lo
+  próximo, lo último y la previsión del año.
+- **Movimientos:** una fila por movimiento de cada mes, con su entidad y una etiqueta (ingreso, gasto o
+  traspaso), totales y balance, de todas las cuentas o de una. Los que se repiten,
   como la nómina, se apuntan solos cada semana, mes, trimestre, semestre o año, y cada fecha puede
   tener su propio importe.
+  Con el banco conectado, entran solos los de la cuenta.
+- **Previsión anual:** ingresos frente a gastos de cada año, mes a mes y por categoría, con lo previsto.
 - **Suscripciones:** importe, cada cuánto se cobran, próximo cobro y coste medio al mes y al año.
 - **Te deben:** en cada suscripción se puede añadir a quienes la pagan contigo, con su parte y desde
   cuándo. Se ve cada cobro (semanal, mensual, trimestral, semestral o anual) como pagado, a medias o
@@ -87,6 +91,45 @@ Antes de cada cobro (3 días, o los que elijas) aparece un aviso en Suscripcione
 de Windows al día. Los cobros de Revolut se juntan en un solo aviso con el total que hace falta; al
 pulsar «Ya he ingresado» no se avisa más hasta el siguiente cobro. La app tiene que estar abierta
 para que lleguen las notificaciones.
+
+### Conectar el banco
+
+La app lee los movimientos a través de [Enable Banking](https://enablebanking.com), un servicio
+supervisado en Finlandia y gratuito para uso personal con cuentas propias. Solo pide permiso de
+consulta: no tiene código para hacer pagos. La contraseña se escribe en la web del banco, nunca en la app.
+Están Cajamar y Revolut; para añadir otro, basta con una línea en `src/shared/bank.ts`.
+
+Se hace una vez en cada equipo:
+
+1. Entra en [enablebanking.com/sign-in](https://enablebanking.com/sign-in) con tu correo.
+2. En **API applications**, crea una de tipo **Production** y deja que el navegador genere la clave. En
+   la dirección de vuelta (*redirect URL*) pon `https://localhost/mongo-hub`. Se descargará un `.pem`.
+3. En esa aplicación, pulsa **Activate by linking accounts** y enlaza tu cuenta.
+4. En **Resumen**, pulsa «Conectar», escribe el ID de la aplicación y elige el `.pem`.
+5. Da permiso en el banco. El navegador acabará en una página que no carga: copia su dirección y pégala
+   en la app.
+
+Para el segundo banco sirven la misma aplicación y la misma clave: enlaza también esa cuenta en Enable
+Banking y repite los pasos 4 y 5, sin volver a escribir el ID.
+
+La clave y el permiso se guardan cifrados en el equipo. No los subas al repositorio y borra el `.pem`
+descargado. El permiso caduca (como mucho a los 180 días) y la app avisa para renovarlo.
+
+Se lee al abrir la app y cada 6 o 7 horas, porque los bancos limitan las consultas. Cada movimiento:
+
+- se une al cobro de una suscripción, a la nómina o a lo apuntado a mano si coincide, sin contarlo otra vez;
+- salda la deuda si es el pago de una persona que aparece en el concepto;
+- si es un traspaso entre Cajamar y Revolut, no suma. Con los dos conectados se ve en cada banco y se
+  empareja por importe y fecha;
+- si no, se apunta como ingreso o gasto.
+
+Nada se queda por revisar. Si uno es otro traspaso entre cuentas propias o el pago de una deuda, se cambia
+al pulsarlo, y los siguientes traspasos con el mismo concepto dejan de sumar solos.
+
+También se lee el saldo de las cuentas, que se guarda solo en el equipo.
+
+Los pagos pendientes entran cuando el banco los contabiliza, y solo los que son en euros: las cuentas de
+Revolut en otras monedas no se leen.
 
 ## Módulo de salud
 

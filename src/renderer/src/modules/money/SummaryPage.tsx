@@ -1,0 +1,112 @@
+import { Link, useNavigate } from 'react-router'
+import { localDate } from '@shared/event-dates'
+import { upcomingThisMonth, type Upcoming } from '@shared/forecast'
+import { ACCOUNT_LABELS, formatMoney } from '@shared/money'
+import { yearSummary } from '@shared/year-summary'
+import { BankPanel } from './BankPanel'
+import { useMoney } from './MoneyLayout'
+import { monthName } from './month-name'
+import { MovementList, movementRows, type MovementRow } from './MovementList'
+import { plannedText } from './planned-text'
+import { TransferHint } from './TransferHint'
+import { useBanks } from './use-banks'
+import { YearChart } from './YearChart'
+
+/** Movimientos recientes que se enseñan. */
+const RECENT = 5
+
+const isSubscription = ({ source }: Upcoming): boolean => /^(charge|share):/.test(source ?? '')
+
+/** Cómo está la cuenta hoy y qué se espera. */
+export function SummaryPage() {
+  const data = useMoney()
+  const banks = useBanks()
+  const navigate = useNavigate()
+  const today = localDate()
+  const month = today.slice(0, 7)
+  const year = Number(today.slice(0, 4))
+  const openMonth = ({ date }: { date: string }) =>
+    void navigate(`/monetario/movimientos?mes=${date.slice(0, 7)}`)
+
+  const summary = yearSummary(data.transactions, data.subscriptions, year)
+  const current = summary.months.find((item) => item.month === month)!
+  const upcoming = upcomingThisMonth(data)
+  const planned = plannedText(current.planned)
+
+  const upcomingRows = upcoming.map(
+    (item): MovementRow => ({
+      ...item,
+      id: `${item.source}:${item.date}`,
+      entity: isSubscription(item) ? ACCOUNT_LABELS[item.account] : undefined,
+      notes: [],
+      counts: true,
+      open: () => (isSubscription(item) ? void navigate('/monetario/suscripciones') : openMonth(item))
+    })
+  )
+  const recentRows = movementRows(data, { transaction: openMonth, movement: openMonth })
+    .filter(({ date }) => date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, RECENT)
+
+  return (
+    <>
+      <header className="page-header">
+        <h1>Resumen</h1>
+      </header>
+
+      <BankPanel banks={banks} upcoming={upcoming} />
+
+      <section className="summary-section">
+        <h2 className="capitalized">{monthName(month)}</h2>
+        <dl className="money-totals">
+          <div>
+            <dt>Ingresos</dt>
+            <dd>{formatMoney(current.income)}</dd>
+          </div>
+          <div>
+            <dt>Gastos</dt>
+            <dd>{formatMoney(current.expense)}</dd>
+          </div>
+          <div>
+            <dt>Balance</dt>
+            <dd className={current.balance < 0 ? 'negative' : undefined}>
+              {formatMoney(current.balance)}
+            </dd>
+          </div>
+        </dl>
+        {planned && <p className="hint">Incluye lo previsto: {planned}.</p>}
+        <TransferHint month={month} />
+      </section>
+
+      <div className="money-columns summary-section">
+        <section>
+          <h2>Próximos este mes</h2>
+          {upcomingRows.length === 0 ? (
+            <p className="hint">No queda nada previsto.</p>
+          ) : (
+            <MovementList rows={upcomingRows} />
+          )}
+        </section>
+        <section>
+          <h2>
+            Últimos movimientos <Link to="/monetario/movimientos">Ver todos</Link>
+          </h2>
+          {recentRows.length === 0 ? (
+            <p className="hint">Aún no hay movimientos.</p>
+          ) : (
+            <MovementList rows={recentRows} />
+          )}
+        </section>
+      </div>
+
+      {(summary.income > 0 || summary.expense > 0) && (
+        <section className="summary-section">
+          <h2>
+            Previsión de {year} <Link to="/monetario/anual">Ver detalle</Link>
+          </h2>
+          <YearChart months={summary.months} />
+        </section>
+      )}
+    </>
+  )
+}

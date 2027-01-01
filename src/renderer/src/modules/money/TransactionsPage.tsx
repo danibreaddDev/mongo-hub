@@ -1,52 +1,58 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import {
-  isRepeated,
-  pendingShares,
-  plannedCharges,
-  plannedRepeats,
-  type Repeated
-} from '@shared/charges'
+import { BANKS } from '@shared/bank'
+import { isRepeated, plannedCharges, plannedRepeats, type Repeated } from '@shared/charges'
 import { localDate } from '@shared/event-dates'
-import { expenseDebts } from '@shared/debts'
-import { formatDate } from '@shared/fields'
+import { accountOf } from '@shared/forecast'
 import {
-  BILLING_CYCLES,
+  ACCOUNT_LABELS,
   addMonths,
   formatMoney,
   totalsOf,
+  type BankMovement,
   type Subscription,
   type Transaction,
   type TransactionType
 } from '@shared/money'
+import { BankMovementDialog } from './BankMovementDialog'
 import { useMoney } from './MoneyLayout'
 import { monthName } from './month-name'
+import { MovementList, movementRows, type MovementRow } from './MovementList'
 import { plannedText } from './planned-text'
 import { SubscriptionDialog } from './SubscriptionDialog'
 import { TransactionDialog } from './TransactionDialog'
+import { TransferHint } from './TransferHint'
 import { YearAmountsDialog } from './YearAmountsDialog'
 
-const COLUMNS = [
-  { type: 'income', title: 'Ingresos', empty: 'No hay ingresos' },
-  { type: 'expense', title: 'Gastos', empty: 'No hay gastos' }
-] as const
+/** Las cuentas por las que se filtra; lo demás es lo apuntado a mano o pagado de otra forma. */
+const FILTERS = [
+  ...Object.values(BANKS).map(({ label, account }) => ({ label, account: account as string })),
+  { label: 'Otros', account: 'others' }
+]
+const filterOf = ({ account }: MovementRow): string =>
+  FILTERS.find((item) => item.account === account)?.account ?? 'others'
 
 export function TransactionsPage() {
-  const { transactions, subscriptions } = useMoney()
+  const { transactions, subscriptions, movements } = useMoney()
   const [params] = useSearchParams()
   const [month, setMonth] = useState(() => params.get('mes') ?? localDate().slice(0, 7))
+  const [filter, setFilter] = useState<string | null>(null)
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [adding, setAdding] = useState<TransactionType | null>(null)
   const [repeated, setRepeated] = useState<Repeated | null>(null)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
+  const [movement, setMovement] = useState<BankMovement | null>(null)
 
-  const planned = [
+  const allPlanned: MovementRow[] = [
     ...subscriptions.flatMap((item) =>
       plannedCharges(item, month).map((charge) => ({
         ...charge,
         id: charge.source!,
-        planned: true,
+        entity: ACCOUNT_LABELS[item.account],
+        account: item.account,
+        notes: ['Previsto'],
+        counts: true,
         open: () => setSubscription(item)
       }))
     ),
@@ -54,31 +60,36 @@ export function TransactionsPage() {
       plannedRepeats(item, month).map((repeat) => ({
         ...repeat,
         id: `${item.id}:${repeat.date}`,
-        planned: true,
+        entity: undefined,
+        account: accountOf(item, { movements }),
+        notes: ['Previsto'],
+        counts: true,
         open: () => setRepeated(item)
       }))
     )
   ]
-  const owed = new Map(
-    expenseDebts(transactions).map(({ transaction, debt }) => [transaction.id, debt])
+  const recorded = movementRows(
+    { transactions, subscriptions, movements },
+    { transaction: setEditing, movement: setMovement }
   )
-  const unpaid = pendingShares(subscriptions)
-  const visible = [
+  // De todos los meses, para que los botones no cambien al pasar de uno a otro.
+  const used = new Set([...allPlanned, ...recorded].map(filterOf))
+  const filters = FILTERS.filter(({ account }) => used.has(account) || account === filter)
+  const isShown = (row: MovementRow) => filter === null || filterOf(row) === filter
+  const planned = allPlanned.filter(isShown)
+  const rows = [
     ...planned,
-    ...transactions
-      .filter((transaction) => transaction.date.startsWith(month))
-      .map((transaction) => ({
-        ...transaction,
-        planned: false,
-        open: () => setEditing(transaction)
-      }))
+    ...recorded.filter((row) => row.date.startsWith(month) && isShown(row))
   ].sort((a, b) => b.date.localeCompare(a.date))
-  const { income, expense, balance } = totalsOf(visible)
+  // Solo lo que se apuntó al llegar: un cobro unido a una suscripción no puede ser otra cosa.
+  const fromBank = editing?.source?.startsWith('bank:') ? movements.find(({ linkedTo }) => linkedTo === editing.id)
+    : undefined
+  const { income, expense, balance } = totalsOf(rows.filter(({ counts }) => counts))
 
   return (
     <>
       <header className="page-header">
-        <h1>Ingresos y gastos</h1>
+        <h1>Movimientos</h1>
         <div className="header-actions">
           <button className="secondary" onClick={() => setAdding('income')}>
             <Plus size={18} aria-hidden /> Añadir ingreso
@@ -107,6 +118,21 @@ export function TransactionsPage() {
         </button>
       </div>
 
+      {filters.length > 1 && (
+        <div className="filters" role="group" aria-label="Filtrar por cuenta">
+          {[{ label: 'Todas', account: null }, ...filters].map(({ label, account }) => (
+            <button
+              key={label}
+              className="secondary"
+              aria-pressed={filter === account}
+              onClick={() => setFilter(account)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <dl className="money-totals">
         <div>
           <dt>Ingresos</dt>
@@ -128,54 +154,22 @@ export function TransactionsPage() {
         </p>
       )}
 
-      <div className="money-columns">
-        {COLUMNS.map(({ type, title, empty }) => {
-          const items = visible.filter((transaction) => transaction.type === type)
-          return (
-            <section key={type} aria-label={title}>
-              <h3>{title}</h3>
-              {items.length === 0 ? (
-                <p className="hint">
-                  {empty} en {monthName(month)}.
-                </p>
-              ) : (
-                <ul className="money-list">
-                  {items.map((transaction) => (
-                    <li key={transaction.id} className={transaction.planned ? 'planned' : undefined}>
-                      <button onClick={transaction.open}>
-                        <span>
-                          <strong>{transaction.concept}</strong>
-                          <small>
-                            {[
-                              transaction.planned && 'Previsto',
-                              formatDate(transaction.date),
-                              transaction.category,
-                              transaction.repeat && BILLING_CYCLES[transaction.repeat].label,
-                              (unpaid.get(transaction.source ?? '') ?? 0) > 0 &&
-                                `Falta que te pague ${formatMoney(unpaid.get(transaction.source!)!)}`,
-                              (owed.get(transaction.id) ?? 0) > 0 &&
-                                `${transaction.debtor} te debe ${formatMoney(owed.get(transaction.id)!)}`
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </small>
-                        </span>
-                        <b className={type}>
-                          {type === 'income' ? '+' : '−'}
-                          {formatMoney(transaction.amount)}
-                        </b>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )
-        })}
-      </div>
+      {filter === null && <TransferHint month={month} />}
+
+      {rows.length === 0 ? (
+        <p className="hint">
+          No hay movimientos en {monthName(month)}
+          {filter !== null && ' con este filtro'}.
+        </p>
+      ) : (
+        <MovementList rows={rows} />
+      )}
 
       {subscription && (
         <SubscriptionDialog subscription={subscription} onClose={() => setSubscription(null)} />
+      )}
+      {movement && (
+        <BankMovementDialog movement={movement} onClose={() => setMovement(null)} />
       )}
       {repeated && (
         <YearAmountsDialog
@@ -188,6 +182,13 @@ export function TransactionsPage() {
         <TransactionDialog
           transaction={editing ?? undefined}
           type={adding ?? undefined}
+          onReclassify={
+            fromBank &&
+            (() => {
+              setEditing(null)
+              setMovement(fromBank)
+            })
+          }
           onClose={() => {
             setEditing(null)
             setAdding(null)

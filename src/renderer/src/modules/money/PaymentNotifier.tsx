@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { debtSummary, nextDebtNotice, peopleDebts, type DebtNotice } from '@shared/debts'
 import { localDate } from '@shared/event-dates'
 import { paymentReminders, remindersByAccount } from '@shared/money'
+import { readBanks } from './bank'
 import { loadMoney } from './load-money'
 
 const CHECK_EVERY = 60 * 60 * 1000
@@ -28,6 +29,7 @@ export function PaymentNotifier() {
     }
 
     const check = async () => {
+      await readBanks().catch(console.error)
       const { subscriptions, transactions } = await loadMoney()
       const groups = remindersByAccount(paymentReminders(subscriptions))
       if (stopped) return
