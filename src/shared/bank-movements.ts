@@ -1,4 +1,4 @@
-import { bankAccount } from './bank'
+import { bankAccount, bankLabel } from './bank'
 import {
   chargesBetween,
   debtIncome,
@@ -74,9 +74,15 @@ const conceptKey = (concept: string): string =>
     .filter((word) => !/\d/.test(word))
     .join(' ')
 
+const isRevolut = ({ bank }: BankMovement): boolean => bankAccount(bank) === 'revolut'
 /** Dinero que va a la cuenta de Revolut o vuelve de ella, leído desde otro banco. */
-const isRevolutTransfer = ({ bank, concept }: BankMovement): boolean =>
-  bankAccount(bank) !== 'revolut' && mentions(concept, 'Revolut')
+const namesRevolut = (movement: BankMovement): boolean =>
+  !isRevolut(movement) && mentions(movement.concept, 'Revolut')
+/** Dinero que se mete en Revolut desde una tarjeta o cuenta propia. */
+const isTopUp = (movement: BankMovement): boolean =>
+  isRevolut(movement) &&
+  movement.type === 'income' &&
+  /\b(top[\s-]?up|recarga)\b/i.test(movement.concept)
 
 const sourceOf = ({ reference }: BankMovement): string => `bank:${reference}`
 const chosenSourceOf = (movement: BankMovement): string => `${sourceOf(movement)}:chosen`
@@ -86,6 +92,67 @@ const isOwn = (movement: BankMovement, { source }: Transaction): boolean =>
 /** Si la persona ha decidido que es un ingreso o un gasto, o lo ha editado. */
 const isChosen = ({ source, createdAt, updatedAt }: Transaction): boolean =>
   updatedAt !== createdAt || (source?.endsWith(':chosen') ?? false)
+
+/** Palabras que identifican a alguien: sin números ni las de cualquier transferencia. */
+const nameWords = (concept: string): string[] =>
+  words(concept).filter((word) => !/\d/.test(word) && !GENERIC_WORDS.has(word))
+
+/**
+ * Traspasos entre cuentas propias, con el nombre del otro banco o null si no se sabe. Con los dos
+ * bancos conectados, el mismo dinero llega dos veces: se emparejan la salida de uno y la entrada en
+ * el otro por importe y fecha, si alguna nombra a Revolut o las dos nombran a la misma persona.
+ */
+function findTransfers({
+  transactions,
+  movements
+}: Pick<BankData, 'transactions' | 'movements'>): Map<string, string | null> {
+  const found = new Map<string, string | null>()
+  for (const movement of movements) {
+    if (namesRevolut(movement)) found.set(movement.id, 'Revolut')
+    else if (isTopUp(movement)) found.set(movement.id, null)
+  }
+
+  const byId = new Map(transactions.map((item) => [item.id, item]))
+  /** Si aún no se sabe qué es, o solo lo ha dicho la app. */
+  const isOpen = (movement: BankMovement): boolean => {
+    if (!movement.linkedTo || movement.linkedTo === IGNORED) return true
+    const recorded = byId.get(movement.linkedTo)
+    return recorded !== undefined && isOwn(movement, recorded) && !isChosen(recorded)
+  }
+  const open = movements.filter(isOpen)
+  const byAmount = new Map<number, BankMovement[]>()
+  for (const item of open.filter(isRevolut)) {
+    byAmount.set(item.amount, [...(byAmount.get(item.amount) ?? []), item])
+  }
+
+  const taken = new Set<string>()
+  // Primero los que nombran a Revolut, que son seguros.
+  const others = open
+    .filter((item) => !isRevolut(item))
+    .sort((a, b) => Number(namesRevolut(b)) - Number(namesRevolut(a)) || a.date.localeCompare(b.date))
+  for (const movement of others) {
+    const named = namesRevolut(movement)
+    const candidates = (byAmount.get(movement.amount) ?? []).filter(
+      (item) =>
+        item.type !== movement.type && !taken.has(item.id) && isNear(item.date, movement.date, MARGIN)
+    )
+    if (candidates.length === 0) continue
+    const own = new Set(nameWords(movement.concept))
+    const pair =
+      best(
+        movement,
+        candidates.map((item) => {
+          const samePerson = nameWords(item.concept).filter((word) => own.has(word)).length >= 2
+          return { ...item, score: samePerson || (named && isTopUp(item)) ? 1 : 0 }
+        })
+      ) ?? (named && candidates.length === 1 ? candidates[0] : undefined)
+    if (!pair) continue
+    taken.add(pair.id)
+    found.set(movement.id, bankLabel(pair.bank))
+    found.set(pair.id, bankLabel(movement.bank))
+  }
+  return found
+}
 
 const isNear = (a: string, b: string, days: number): boolean => Math.abs(daysBetween(a, b)) <= days
 
@@ -145,9 +212,11 @@ export function suggest(
 
   /** Un cobro que sale de otra cuenta solo puede ser este si lo dice el concepto. */
   const isElsewhere = (subscription?: Subscription): boolean =>
-    subscription?.account === 'revolut' && bankAccount(bank) !== 'revolut'
+    (subscription?.account === 'revolut' || subscription?.account === 'bank') &&
+    bankAccount(bank) !== subscription.account
 
-  const transfer = isRevolutTransfer(movement)
+  const transfers = findTransfers({ transactions, movements })
+  const transfer = transfers.has(movement.id)
 
   const score = (expected: TransactionInput, margin: number, elsewhere: boolean): number => {
     const named = margin > 0 && mentions(concept, expected.concept)
@@ -223,7 +292,8 @@ export function suggest(
   if (next) return { kind: 'wait', concept: next.concept, date: next.date }
 
   const previous = lastDecision(movement, movements)
-  if (previous?.linkedTo === IGNORED) return { kind: 'ignore' }
+  // Que otro fuera un traspaso por su pareja no dice nada de este.
+  if (previous?.linkedTo === IGNORED && !transfers.has(previous.id)) return { kind: 'ignore' }
 
   if (type === 'income') {
     const paid = subscriptions
@@ -231,6 +301,7 @@ export function suggest(
       .find(
         (payment) =>
           payment.id &&
+          !transfer &&
           payment.amount === amount &&
           isNear(date, payment.date, MARGIN) &&
           !taken.has(`payment:${payment.id}`) &&
@@ -412,9 +483,10 @@ export async function readMoney(
     repository.bankMovements.list()
   ])
   const data = { transactions, subscriptions, movements }
-  // Los de Revolut que se apuntaron solos como ingreso o gasto antes de reconocerlos.
+  // Traspasos que se apuntaron solos como ingreso o gasto, antes de que llegara el otro lado.
   const byId = new Map(transactions.map((item) => [item.id, item]))
-  for (const movement of movements.filter(isRevolutTransfer)) {
+  const transfers = findTransfers(data)
+  for (const movement of movements.filter(({ id }) => transfers.has(id))) {
     const recorded = byId.get(movement.linkedTo ?? '')
     if (recorded && isOwn(movement, recorded) && !isChosen(recorded)) {
       await resolveMovement(repository, data, movement, { kind: 'ignore' })
@@ -445,11 +517,13 @@ export interface UncountedMovement {
 /** Movimientos del banco que no suman por sí mismos, con el motivo, para que ninguno quede oculto. */
 export function uncountedMovements(data: BankData, today = localDate()): UncountedMovement[] {
   const sources = new Set(data.transactions.map(({ source }) => source))
+  const transfers = findTransfers(data)
   return data.movements.flatMap((movement): UncountedMovement[] => {
     const { linkedTo } = movement
     if (linkedTo === IGNORED) {
-      if (!isRevolutTransfer(movement)) return [{ movement, reason: 'Traspaso, no suma' }]
-      const name = `Traspaso ${movement.type === 'expense' ? 'a' : 'desde'} Revolut`
+      const other = transfers.get(movement.id)
+      if (!other) return [{ movement, reason: 'Traspaso, no suma' }]
+      const name = `Traspaso ${movement.type === 'expense' ? 'a' : 'desde'} ${other}`
       return [{ movement, name, reason: 'No suma' }]
     }
     if (linkedTo?.startsWith('payment:')) {
@@ -464,14 +538,19 @@ export function uncountedMovements(data: BankData, today = localDate()): Uncount
   })
 }
 
-/** Lo que se ha pasado a Revolut en un mes y lo que ha vuelto. */
-export function revolutTransfers(movements: BankMovement[], month: string) {
+/** Lo que se ha pasado a Revolut en un mes y lo que ha vuelto, visto desde los otros bancos. */
+export function revolutTransfers(
+  data: Pick<BankData, 'transactions' | 'movements'>,
+  month: string
+) {
+  const transfers = findTransfers(data)
   const { income, expense } = totalsOf(
-    movements.filter(
+    data.movements.filter(
       (movement) =>
         movement.linkedTo === IGNORED &&
         movement.date.startsWith(month) &&
-        isRevolutTransfer(movement)
+        !isRevolut(movement) &&
+        transfers.has(movement.id)
     )
   )
   return { sent: expense, returned: income }
@@ -496,7 +575,7 @@ export function readableConcept(concept: string): string {
 const GENERIC_WORDS = new Set([
   ...LINKING_WORDS,
   ...['abono', 'adeudo', 'bizum', 'compra', 'enviado', 'favor', 'pago', 'recibido', 'recibo'],
-  ...['tarjeta', 'transferencia']
+  ...['tarjeta', 'transferencia', 'from', 'payment', 'transfer']
 ])
 
 /** Iniciales de quien paga o cobra, sin palabras como «bizum» o «compra». */

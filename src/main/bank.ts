@@ -62,6 +62,17 @@ const setupSchema = z.object({
   privateKey: z.string().max(20_000)
 })
 
+/** Lo que se puede contar de un error. */
+function explain(error: unknown): string {
+  if (error instanceof BankError) return error.message
+  console.error(error)
+  // fetch falla así sin conexión, y con TimeoutError si tarda demasiado.
+  const offline = error instanceof TypeError || (error as Error | null)?.name === 'TimeoutError'
+  return offline
+    ? 'No hay conexión con Enable Banking. Comprueba tu conexión a internet.'
+    : 'Ha fallado algo al conectar con el banco. Inténtalo de nuevo.'
+}
+
 /** La clave y los permisos se guardan cifrados en este equipo y no se envían a las pantallas. */
 export function registerBankModule(): void {
   const file = join(app.getPath('userData'), 'bank.bin')
@@ -159,15 +170,17 @@ export function registerBankModule(): void {
     async read(force) {
       const current = await load()
       const movements: BankMovementInput[] = []
+      const failures: string[] = []
       for (const { bank, accounts, since, syncedAt, expired } of current?.connections ?? []) {
         const last = syncedAt ? Date.parse(syncedAt) : 0
         if (expired || (!force && Date.now() - last < READ_EVERY)) continue
         const from = syncedAt ? later(since, shiftDay(localDate(new Date(last)), -OVERLAP)) : since
+        const found: BankMovementInput[] = []
         const updated: typeof accounts = []
         try {
           for (const account of accounts) {
             const { uid, hash } = account
-            movements.push(...toMovements(await readTransactions(current!, uid, from), bank, hash))
+            found.push(...toMovements(await readTransactions(current!, uid, from), bank, hash))
             // Sin saldo, los movimientos entran igual.
             const balance = await readBalance(current!, uid).catch((error: unknown) => {
               console.error(error)
@@ -177,11 +190,14 @@ export function registerBankModule(): void {
           }
         } catch (error) {
           if (error instanceof BankError && error.expired) await change(bank, { expired: true })
-          throw error
+          // Los demás bancos se leen igual.
+          failures.push(`${BANKS[bank].label}: ${explain(error)}`)
+          continue
         }
+        movements.push(...found)
         await change(bank, { accounts: updated, syncedAt: new Date().toISOString() })
       }
-      return movements
+      return { movements, failure: failures.join(' ') || null }
     },
 
     async disconnect(bank) {
@@ -205,17 +221,7 @@ export function registerBankModule(): void {
       try {
         return { ok: true, value: await action(...args) }
       } catch (error) {
-        if (error instanceof BankError) return { ok: false, message: error.message }
-        console.error(error)
-        // fetch falla así sin conexión, y con TimeoutError si tarda demasiado.
-        const offline =
-          error instanceof TypeError || (error as Error | null)?.name === 'TimeoutError'
-        return {
-          ok: false,
-          message: offline
-            ? 'No hay conexión con Enable Banking. Comprueba tu conexión a internet.'
-            : 'Ha fallado algo al conectar con el banco. Inténtalo de nuevo.'
-        }
+        return { ok: false, message: explain(error) }
       }
     })
   }

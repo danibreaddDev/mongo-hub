@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { totalBalance, type BankStatus } from '@shared/bank'
+import type { BankStatus } from '@shared/bank'
 import { BANK_READ, bankFailure, bankReader } from './bank'
 
 export interface Banks {
   status: BankStatus | undefined
-  /** Saldo de todas las cuentas; null si falta el de alguna. */
-  balance: number | null
   failure: string
   refresh: () => Promise<void>
 }
@@ -31,10 +29,5 @@ export function useBanks(): Banks {
     return () => window.removeEventListener(BANK_READ, update)
   }, [refresh])
 
-  const connections = status?.connections ?? []
-  // El de un permiso caducado ya no está al día.
-  const balance = connections.some(({ expired }) => expired)
-    ? null
-    : totalBalance(connections.flatMap(({ accounts }) => accounts))
-  return { status, balance, failure, refresh }
+  return { status, failure, refresh }
 }

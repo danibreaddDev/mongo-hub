@@ -1,7 +1,6 @@
 import { Link, useNavigate } from 'react-router'
-import { bankAccount } from '@shared/bank'
 import { localDate } from '@shared/event-dates'
-import { expectedBalance, upcomingThisMonth } from '@shared/forecast'
+import { upcomingThisMonth, type Upcoming } from '@shared/forecast'
 import { ACCOUNT_LABELS, formatMoney } from '@shared/money'
 import { yearSummary } from '@shared/year-summary'
 import { BankPanel } from './BankPanel'
@@ -15,6 +14,8 @@ import { YearChart } from './YearChart'
 
 /** Movimientos recientes que se enseñan. */
 const RECENT = 5
+
+const isSubscription = ({ source }: Upcoming): boolean => /^(charge|share):/.test(source ?? '')
 
 /** Cómo está la cuenta hoy y qué se espera. */
 export function SummaryPage() {
@@ -30,24 +31,16 @@ export function SummaryPage() {
   const summary = yearSummary(data.transactions, data.subscriptions, year)
   const current = summary.months.find((item) => item.month === month)!
   const upcoming = upcomingThisMonth(data)
-  const expected =
-    banks.balance === null
-      ? null
-      : expectedBalance(
-          banks.balance,
-          upcoming,
-          banks.status!.connections.map(({ bank }) => bankAccount(bank))
-        )
   const planned = plannedText(current.planned)
 
   const upcomingRows = upcoming.map(
     (item): MovementRow => ({
       ...item,
       id: `${item.source}:${item.date}`,
-      entity: item.account ? ACCOUNT_LABELS[item.account] : undefined,
+      entity: isSubscription(item) ? ACCOUNT_LABELS[item.account] : undefined,
       notes: [],
       counts: true,
-      open: () => (item.account ? void navigate('/monetario/suscripciones') : openMonth(item))
+      open: () => (isSubscription(item) ? void navigate('/monetario/suscripciones') : openMonth(item))
     })
   )
   const recentRows = movementRows(data, { transaction: openMonth, movement: openMonth })
@@ -61,7 +54,7 @@ export function SummaryPage() {
         <h1>Resumen</h1>
       </header>
 
-      <BankPanel banks={banks} />
+      <BankPanel banks={banks} upcoming={upcoming} />
 
       <section className="summary-section">
         <h2 className="capitalized">{monthName(month)}</h2>
@@ -80,21 +73,9 @@ export function SummaryPage() {
               {formatMoney(current.balance)}
             </dd>
           </div>
-          {expected !== null && (
-            <div>
-              <dt>Saldo estimado a fin de mes</dt>
-              <dd className={expected < 0 ? 'negative' : undefined}>{formatMoney(expected)}</dd>
-            </div>
-          )}
         </dl>
         {planned && <p className="hint">Incluye lo previsto: {planned}.</p>}
         <TransferHint month={month} />
-        {expected !== null && (
-          <p className="hint">
-            El saldo estimado parte del de hoy y cuenta solo lo previsto en esta cuenta, no los gastos
-            del día a día.
-          </p>
-        )}
       </section>
 
       <div className="money-columns summary-section">

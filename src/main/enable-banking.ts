@@ -33,6 +33,7 @@ const sessionSchema = z.object({
     z.object({
       uid: z.string().nullish(),
       identification_hash: z.string(),
+      currency: z.string().nullish(),
       account_id: z.object({ iban: z.string().nullish() }).nullish()
     })
   ),
@@ -210,11 +211,14 @@ export interface BankSession {
 
 export async function openSession(app: BankApp, code: string): Promise<BankSession> {
   const session = await request(app, '/sessions', sessionSchema, { method: 'POST', body: { code } })
-  const accounts = session.accounts.flatMap(({ uid, identification_hash: hash, account_id: id }) =>
-    uid ? [{ uid, hash, ending: id?.iban?.slice(-4) ?? '' }] : []
-  )
+  // Revolut da una cuenta por moneda y la app solo lleva euros. XXX es «sin moneda concreta».
+  const accounts = session.accounts
+    .filter(({ currency }) => !currency || currency === 'EUR' || currency === 'XXX')
+    .flatMap(({ uid, identification_hash: hash, account_id: id }) =>
+      uid ? [{ uid, hash, ending: id?.iban?.slice(-4) ?? '' }] : []
+    )
   if (accounts.length === 0) {
-    throw new BankError('No ha llegado ninguna cuenta. Enlázala antes en el panel de Enable Banking.')
+    throw new BankError('No ha llegado ninguna cuenta en euros. Enlázala antes en el panel de Enable Banking.')
   }
   return { sessionId: session.session_id, validUntil: session.access.valid_until, accounts }
 }

@@ -96,7 +96,8 @@ y con qué frecuencia lo voy a usar.
 - [x] Leer los movimientos de Cajamar con Enable Banking, solo lectura, y apuntarlos solos
 - [x] Ejecutar en Supabase la migración `20270101100000_bank_movements.sql`
 - [ ] Conectar la cuenta real de Cajamar y revisar cómo llegan los conceptos
-- [ ] Conectar Revolut y reconocer los traspasos entre cuentas propias
+- [x] Revolut como segundo banco, con los traspasos entre cuentas propias emparejados
+- [ ] Conectar la cuenta real de Revolut y revisar cómo llegan los conceptos
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
 
@@ -188,3 +189,7 @@ y con qué frecuencia lo voy a usar.
 | 2027-01-01 | Monetario se reparte en Resumen, Movimientos, Previsión anual, Suscripciones y Te deben; el banco se gestiona en Resumen | Lo primero que se ve es el saldo y lo que falta este mes; el detalle queda en su pestaña |
 | 2027-01-01 | El saldo estimado a fin de mes solo cuenta lo previsto de esa cuenta | Los gastos del día a día no se pueden saber, y lo que se paga con Revolut no sale de ahí |
 | 2027-01-01 | Lo que nombra a Revolut en otro banco es un traspaso: se ve, con su total del mes, pero no suma | El dinero sigue siendo propio, y las suscripciones pagadas con Revolut ya se cuentan; si no lo es, se cambia al pulsarlo |
+| 2027-01-01 | Un traspaso entre Cajamar y Revolut se empareja por importe y fecha, si nombra a Revolut o a la misma persona | Con los dos bancos conectados llega dos veces; con menos pistas se escondería un gasto real |
+| 2027-01-01 | Si un banco falla al leer, los demás se leen y se guardan igual | El fallo de uno no debe perder los movimientos del otro |
+| 2027-01-01 | De Revolut solo se leen las cuentas en euros | La app no lleva otras monedas y su saldo dejaría el total sin calcular |
+| 2027-01-01 | Cada cuenta tiene su tarjeta con el saldo y su estimación a fin de mes, sin sumarlos | Interesa saber cuánto hay en cada sitio; lo que se repite se espera donde llegó la última vez |

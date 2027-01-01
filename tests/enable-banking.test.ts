@@ -1,6 +1,5 @@
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { totalBalance } from '@shared/bank'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   authorizationUrl,
@@ -155,6 +154,7 @@ describe('Enable Banking', () => {
         session_id: 'sesion',
         accounts: [
           { uid: 'u', identification_hash: 'h', account_id: { iban: 'ES0000000000000000001234' } },
+          { uid: 'dolares', identification_hash: 'd', currency: 'USD' },
           { uid: null, identification_hash: 'bloqueada' }
         ],
         access: { valid_until: '2027-06-01T00:00:00Z' }
@@ -197,12 +197,6 @@ describe('Enable Banking', () => {
     expect(await readBalance(app, 'u')).toBeNull()
   })
 
-  it('suma el saldo de las cuentas solo si se sabe el de todas', () => {
-    const account = (balance: number | null) => ({ ending: '', balance })
-    expect(totalBalance([account(0.1), account(0.2)])).toBe(0.3)
-    expect(totalBalance([account(5), account(null)])).toBeNull()
-    expect(totalBalance([])).toBeNull()
-  })
 
   it('distingue un permiso caducado de un límite de consultas', async () => {
     mockApi(() => ({ status: 401, json: { error: 'EXPIRED_SESSION' } }))
