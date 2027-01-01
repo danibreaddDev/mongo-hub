@@ -21,6 +21,7 @@ import {
   codeFrom,
   openSession,
   readApplication,
+  readBalance,
   readTransactions,
   toMovements
 } from './enable-banking'
@@ -38,7 +39,14 @@ const savedSchema = z.object({
     z.object({
       bank: z.custom<BankId>((value) => typeof value === 'string' && isBank(value)),
       sessionId: z.string(),
-      accounts: z.array(z.object({ uid: z.string(), hash: z.string(), ending: z.string() })),
+      accounts: z.array(
+        z.object({
+          uid: z.string(),
+          hash: z.string(),
+          ending: z.string(),
+          balance: z.number().nullable().default(null)
+        })
+      ),
       validUntil: z.string(),
       /** Primer día que se lee. */
       since: z.string(),
@@ -103,7 +111,7 @@ export function registerBankModule(): void {
         configured: current !== null,
         connections: (current?.connections ?? []).map((item) => ({
           bank: item.bank,
-          accounts: item.accounts.map(({ ending }) => ending),
+          accounts: item.accounts.map(({ ending, balance }) => ({ ending, balance })),
           validUntil: item.validUntil,
           syncedAt: item.syncedAt,
           expired: item.expired || Date.parse(item.validUntil) <= Date.now()
@@ -138,11 +146,12 @@ export function registerBankModule(): void {
       const current = await configured()
       const session = await openSession(current, codeFrom(String(address), state))
       pending = undefined
+      const accounts = session.accounts.map((account) => ({ ...account, balance: null }))
       await keep({
         ...current,
         connections: [
           ...current.connections.filter((item) => item.bank !== bank),
-          { bank, ...session, since: from, syncedAt: null, expired: false }
+          { bank, ...session, accounts, since: from, syncedAt: null, expired: false }
         ]
       })
     },
@@ -154,15 +163,23 @@ export function registerBankModule(): void {
         const last = syncedAt ? Date.parse(syncedAt) : 0
         if (expired || (!force && Date.now() - last < READ_EVERY)) continue
         const from = syncedAt ? later(since, shiftDay(localDate(new Date(last)), -OVERLAP)) : since
+        const updated: typeof accounts = []
         try {
-          for (const { uid, hash } of accounts) {
+          for (const account of accounts) {
+            const { uid, hash } = account
             movements.push(...toMovements(await readTransactions(current!, uid, from), bank, hash))
+            // Sin saldo, los movimientos entran igual.
+            const balance = await readBalance(current!, uid).catch((error: unknown) => {
+              console.error(error)
+              return null
+            })
+            updated.push({ ...account, balance })
           }
         } catch (error) {
           if (error instanceof BankError && error.expired) await change(bank, { expired: true })
           throw error
         }
-        await change(bank, { syncedAt: new Date().toISOString() })
+        await change(bank, { accounts: updated, syncedAt: new Date().toISOString() })
       }
       return movements
     },

@@ -64,11 +64,13 @@ la contraseña de tu cuenta: usa una larga que no uses en otro sitio.
 
 ## Módulo monetario
 
-- **Resumen:** ingresos frente a gastos de cada año, mes a mes y por categoría.
-- **Ingresos y gastos:** una fila por movimiento de cada mes, con su entidad, totales y balance. Los que se repiten,
+- **Resumen:** saldo total de la cuenta, ingresos y gastos del mes, saldo estimado a fin de mes, lo
+  próximo, lo último y la previsión del año.
+- **Movimientos:** una fila por movimiento de cada mes, con su entidad, totales y balance. Los que se repiten,
   como la nómina, se apuntan solos cada semana, mes, trimestre, semestre o año, y cada fecha puede
   tener su propio importe.
   Con el banco conectado, entran solos los de la cuenta.
+- **Previsión anual:** ingresos frente a gastos de cada año, mes a mes y por categoría, con lo previsto.
 - **Suscripciones:** importe, cada cuánto se cobran, próximo cobro y coste medio al mes y al año.
 - **Te deben:** en cada suscripción se puede añadir a quienes la pagan contigo, con su parte y desde
   cuándo. Se ve cada cobro (semanal, mensual, trimestral, semestral o anual) como pagado, a medias o
@@ -102,7 +104,7 @@ Se hace una vez en cada equipo:
 2. En **API applications**, crea una de tipo **Production** y deja que el navegador genere la clave. En
    la dirección de vuelta (*redirect URL*) pon `https://localhost/mongo-hub`. Se descargará un `.pem`.
 3. En esa aplicación, pulsa **Activate by linking accounts** y enlaza tu cuenta.
-4. En **Ingresos y gastos**, pulsa «Conectar», escribe el ID de la aplicación y elige el `.pem`.
+4. En **Resumen**, pulsa «Conectar», escribe el ID de la aplicación y elige el `.pem`.
 5. Da permiso en el banco. El navegador acabará en una página que no carga: copia su dirección y pégala
    en la app.
 
@@ -117,6 +119,8 @@ Se lee al abrir la app y cada 6 o 7 horas, porque los bancos limitan las consult
 
 Nada se queda por revisar. Si uno es un traspaso entre cuentas propias o el pago de una deuda, se cambia
 al pulsarlo, y los siguientes traspasos con el mismo concepto dejan de sumar solos.
+
+También se lee el saldo de la cuenta, que se guarda solo en el equipo.
 
 Los pagos pendientes entran cuando el banco los contabiliza, y solo los que son en euros.
 

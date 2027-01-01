@@ -1340,6 +1340,66 @@ main > .page-header + section {
   flex: 1;
   min-width: 0;
 }
+.bank-row .bank-balance {
+  flex: none;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.bank-balance strong {
+  margin-left: 4px;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance {
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.balance > p:first-child {
+  color: var(--muted);
+}
+.balance strong {
+  display: block;
+  font-size: 2.9rem;
+  font-stretch: 112%;
+  font-weight: 720;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.balance .negative {
+  color: var(--danger);
+}
+.summary-section {
+  margin-bottom: 32px;
+}
+.summary-section h2 {
+  margin-bottom: 12px;
+}
+.summary-section h2 a {
+  margin-left: 10px;
+  font-size: 1rem;
+  font-stretch: 100%;
+  font-weight: 400;
+}
+.summary-section .money-totals {
+  margin-bottom: 12px;
+}
+.capitalized::first-letter {
+  text-transform: uppercase;
+}
+.money-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+  gap: 28px;
+}
+.money-columns h3 {
+  margin: 0 0 10px;
+}
+.money-columns .movements {
+  margin-top: 0;
+}
 
 /* Una fila por movimiento */
 .movements {

@@ -22,6 +22,9 @@ export const bankReader: BankReader = {
 export const bankFailure = (error: unknown): string =>
   error instanceof BankError ? error.message : 'No se ha podido guardar. Inténtalo de nuevo.'
 
+/** Avisa de que ha terminado una lectura, también si no trae movimientos: puede cambiar el saldo. */
+export const BANK_READ = 'bank-read'
+
 let last: Promise<unknown> = Promise.resolve()
 
 /**
@@ -38,6 +41,6 @@ export function readBanks(force = false): Promise<number> {
     for (const movement of added) await moneyRepository.bankMovements.create(movement)
     return added.length
   })
-  last = next.catch(() => {})
+  last = next.catch(() => {}).then(() => window.dispatchEvent(new Event(BANK_READ)))
   return next
 }

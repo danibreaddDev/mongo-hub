@@ -12,10 +12,22 @@ export const bankLabel = (id: string): string => (isBank(id) ? BANKS[id].label :
 export const bankAccount = (id: string): Account | undefined =>
   isBank(id) ? BANKS[id].account : undefined
 
+export interface BankAccount {
+  /** Últimas cifras del número. */
+  ending: string
+  /** Saldo en euros en la última lectura; null si no se sabe. */
+  balance: number | null
+}
+
+/** Lo que suman las cuentas; null si falta el saldo de alguna. */
+export const totalBalance = (accounts: BankAccount[]): number | null =>
+  accounts.length === 0 || accounts.some(({ balance }) => balance === null)
+    ? null
+    : Math.round(accounts.reduce((sum, { balance }) => sum + balance! * 100, 0)) / 100
+
 export interface BankConnection {
   bank: BankId
-  /** Últimas cifras de cada cuenta. */
-  accounts: string[]
+  accounts: BankAccount[]
   /** Hasta cuándo vale el permiso. */
   validUntil: string
   /** Última vez que se leyó; null si aún no se ha leído. */

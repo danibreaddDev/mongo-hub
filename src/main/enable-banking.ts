@@ -56,6 +56,14 @@ const pageSchema = z.object({
   transactions: z.array(transactionSchema),
   continuation_key: z.string().nullish()
 })
+const balancesSchema = z.object({
+  balances: z.array(
+    z.object({
+      balance_amount: z.object({ currency: z.string(), amount: z.string() }),
+      balance_type: z.string()
+    })
+  )
+})
 export type RawTransaction = z.output<typeof transactionSchema>
 
 const encode = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -232,6 +240,25 @@ export async function readTransactions(
     if (!key) return found
   }
   throw new BankError('El banco ha enviado demasiados movimientos.')
+}
+
+/**
+ * Tipos de saldo por orden de preferencia: el contable, que es lo que hay en la cuenta, y después el
+ * disponible, que puede incluir crédito. Los de apertura o de periodos anteriores no valen.
+ */
+const BALANCE_TYPES = ['ITBD', 'CLBD', 'XPCD', 'ITAV', 'CLAV', 'VALU', 'INFO', 'OTHR']
+
+/** Saldo de una cuenta en euros, o null si el banco no da ninguno que sirva. */
+export async function readBalance(app: BankApp, uid: string): Promise<number | null> {
+  const path = `/accounts/${encodeURIComponent(uid)}/balances`
+  const { balances } = await request(app, path, balancesSchema)
+  const euros = balances.filter(({ balance_amount: { currency } }) => currency === 'EUR')
+  for (const type of BALANCE_TYPES) {
+    const found = euros.find(({ balance_type }) => balance_type === type)
+    const amount = Number(found?.balance_amount.amount)
+    if (found && Number.isFinite(amount)) return amount
+  }
+  return null
 }
 
 const tidy = (text: string): string => text.replace(/\s+/g, ' ').trim()

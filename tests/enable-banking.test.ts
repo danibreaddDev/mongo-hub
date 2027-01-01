@@ -1,5 +1,6 @@
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { totalBalance } from '@shared/bank'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   authorizationUrl,
@@ -8,6 +9,7 @@ import {
   createToken,
   openSession,
   readApplication,
+  readBalance,
   readTransactions,
   toMovements,
   type RawTransaction
@@ -176,6 +178,30 @@ describe('Enable Banking', () => {
       '2027-01-01',
       '2027-01-01'
     ])
+  })
+
+  it('lee el saldo contable en euros y, si no hay, el disponible', async () => {
+    const balance = (balance_type: string, amount: string, currency = 'EUR') => ({
+      balance_type,
+      balance_amount: { amount, currency }
+    })
+    const answer = (...balances: object[]) => mockApi(() => ({ json: { balances } }))
+    const calls = answer(balance('CLAV', '900'), balance('CLBD', '5', 'USD'), balance('CLBD', '400.25'))
+    expect(await readBalance(app, 'u')).toBe(400.25)
+    expect(calls.map(({ method, url }) => `${method} ${url.pathname}`)).toEqual([
+      'GET /accounts/u/balances'
+    ])
+    answer(balance('OPBD', '1'), balance('ITAV', '-20.5'))
+    expect(await readBalance(app, 'u')).toBe(-20.5)
+    answer(balance('OPBD', '1'))
+    expect(await readBalance(app, 'u')).toBeNull()
+  })
+
+  it('suma el saldo de las cuentas solo si se sabe el de todas', () => {
+    const account = (balance: number | null) => ({ ending: '', balance })
+    expect(totalBalance([account(0.1), account(0.2)])).toBe(0.3)
+    expect(totalBalance([account(5), account(null)])).toBeNull()
+    expect(totalBalance([])).toBeNull()
   })
 
   it('distingue un permiso caducado de un límite de consultas', async () => {

@@ -171,7 +171,7 @@ export function TransactionDialog({
               <p className="hint wide">
                 Si se repite, se apunta solo en cada fecha, también las que ya hayan pasado desde la
                 que pongas. Si algún mes el importe es distinto, pulsa ese mes previsto o cámbialo en
-                Resumen.
+                Previsión anual.
               </p>
             </>
           )}

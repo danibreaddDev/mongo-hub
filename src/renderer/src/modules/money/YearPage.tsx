@@ -70,7 +70,7 @@ export function YearPage() {
   return (
     <>
       <header className="page-header">
-        <h1>Resumen</h1>
+        <h1>Previsión anual</h1>
       </header>
 
       <div className="month year">
