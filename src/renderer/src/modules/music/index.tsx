@@ -4,12 +4,14 @@ import { AlbumsPage } from './AlbumsPage'
 import { EventPage } from './EventPage'
 import { EventsPage } from './EventsPage'
 import { MusicLayout } from './MusicLayout'
+import { loadMusicNotices } from './notices'
 import { OverviewPage } from './OverviewPage'
 
 export const musicModule: HubModule = {
   path: 'musica',
   name: 'Música',
   Layout: MusicLayout,
+  notices: { load: loadMusicNotices },
   pages: [
     { path: 'resumen', name: 'Resumen', icon: House, element: <OverviewPage /> },
     {

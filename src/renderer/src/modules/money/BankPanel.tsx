@@ -1,6 +1,6 @@
 import { Landmark, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { bankAccount, BANKS, type BankId } from '@shared/bank'
+import { bankAccount, BANKS, PERMIT_WARN_DAYS, type BankId } from '@shared/bank'
 import { expectedBalance, type Upcoming } from '@shared/forecast'
 import { daysBetween, formatMoney } from '@shared/money'
 import { formatDate } from '@shared/fields'
@@ -9,9 +9,6 @@ import { bankFailure, readBanks } from './bank'
 import { BankDialog } from './BankDialog'
 import { useMoney } from './MoneyLayout'
 import type { Banks } from './use-banks'
-
-/** Días de antelación con los que se avisa de que caduca el permiso. */
-const WARN_DAYS = 10
 
 const formatMoment = (moment: string): string =>
   new Date(moment).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
@@ -85,18 +82,18 @@ export function BankPanel({ banks, upcoming }: { banks: Banks; upcoming: Upcomin
                   <footer>
                     <span className="hint">
                       {!expired &&
-                        (days <= WARN_DAYS
+                        (days <= PERMIT_WARN_DAYS
                           ? `El permiso caduca el ${formatDate(localDate(new Date(validUntil)))}`
                           : syncedAt && `Actualizado el ${formatMoment(syncedAt)}`)}
                     </span>
                     {index === 0 && (
                       <button
                         className="secondary"
-                        aria-label={`${expired || days <= WARN_DAYS ? 'Renovar permiso' : 'Gestionar'}: ${BANKS[bank].label}`}
+                        aria-label={`${expired || days <= PERMIT_WARN_DAYS ? 'Renovar permiso' : 'Gestionar'}: ${BANKS[bank].label}`}
                         disabled={busy}
                         onClick={() => setConnecting(bank)}
                       >
-                        {expired || days <= WARN_DAYS ? 'Renovar permiso' : 'Gestionar'}
+                        {expired || days <= PERMIT_WARN_DAYS ? 'Renovar permiso' : 'Gestionar'}
                       </button>
                     )}
                   </footer>

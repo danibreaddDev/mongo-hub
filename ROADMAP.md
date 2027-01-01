@@ -101,7 +101,8 @@ y con qué frecuencia lo voy a usar.
 - [x] Revolut como segundo banco, con los traspasos entre cuentas propias emparejados
 - [ ] Conectar la cuenta real de Revolut y revisar cómo llegan los conceptos
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
-- [ ] Página de inicio con lo importante de cada módulo
+- [x] Página de inicio con lo importante de cada módulo
+- [ ] Probar los avisos de Salud y de los bancos en Inicio con las cuentas reales
 
 ## Ideas sin ordenar
 
@@ -119,6 +120,8 @@ y con qué frecuencia lo voy a usar.
 4. Crea sus pantallas en `src/renderer/src/modules/<modulo>/`.
 5. Añádelo a la lista de `src/renderer/src/modules/index.ts`.
 6. Escribe pruebas de sus datos en `tests/`.
+7. Si tiene algo que avisar, añade sus reglas a `src/shared/notices.ts` y su `notices` al módulo: saldrá en
+   Inicio.
 
 ## Decisiones
 
@@ -198,3 +201,6 @@ y con qué frecuencia lo voy a usar.
 | 2027-01-01 | De Revolut solo se leen las cuentas en euros | La app no lleva otras monedas y su saldo dejaría el total sin calcular |
 | 2027-01-01 | Cada cuenta tiene su tarjeta con el saldo y su estimación a fin de mes, sin sumarlos | Interesa saber cuánto hay en cada sitio; lo que se repite se espera donde llegó la última vez |
 | 2027-01-01 | Movimientos se filtra por cuenta y los totales son los de lo que se ve | Sirve para compararlo con la app de cada banco |
+| 2027-01-01 | Inicio no guarda nada: cada módulo calcula sus avisos y se quitan al resolverlos en su página | Así no hay avisos viejos ni una segunda lista que mantener |
+| 2027-01-01 | Inicio lee cada módulo por separado | Si la hoja de Google o un banco fallan, se siguen viendo los demás avisos |
+| 2027-01-01 | El DNI y la tarjeta sanitaria se avisan con 90 días; los eventos, con 7 | Renovar el DNI pide cita, y puede tardar |

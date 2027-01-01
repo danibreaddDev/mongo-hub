@@ -13,6 +13,7 @@ import { FoodPage } from './FoodPage'
 import { HealthLayout } from './HealthLayout'
 import { HealthNotifier } from './HealthNotifier'
 import { MeasuresPage } from './MeasuresPage'
+import { loadHealthNotices } from './notices'
 import { ReviewPage } from './ReviewPage'
 import { SummaryPage } from './SummaryPage'
 import { TrainingPage } from './TrainingPage'
@@ -23,6 +24,7 @@ export const healthModule: HubModule = {
   name: 'Salud',
   Layout: HealthLayout,
   Background: HealthNotifier,
+  notices: { load: loadHealthNotices },
   pages: [
     { path: 'diario', name: 'Diario', icon: CalendarCheck, element: <DiaryPage /> },
     { path: 'entrenos', name: 'Entrenos', icon: Dumbbell, element: <TrainingPage /> },

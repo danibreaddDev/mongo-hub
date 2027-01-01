@@ -10,6 +10,8 @@ type VehicleDates = Pick<
 export interface MaintenanceItem {
   name: string
   status: 'ok' | 'soon' | 'overdue'
+  /** Kilómetros o días que faltan; negativo si se ha pasado y null si no se sabe. */
+  left: number | null
   /** Lo que falta o lo que se ha pasado. */
   remaining: string
   /** Cuándo toca: kilómetros o fecha. */
@@ -41,11 +43,17 @@ const formatDays = (days: number): string => {
   return days === 1 ? '1 día' : `${days} días`
 }
 
-const dateItem = (name: string, date: string, today: string): MaintenanceItem => {
+export const dateItem = (
+  name: string,
+  date: string,
+  today: string,
+  soonDays = SOON_DAYS
+): MaintenanceItem => {
   const left = Math.round((Date.parse(date) - Date.parse(today)) / DAY)
   return {
     name,
-    status: statusOf(left, SOON_DAYS),
+    status: statusOf(left, soonDays),
+    left,
     remaining:
       left === 0
         ? 'Hoy es el último día'
@@ -56,16 +64,19 @@ const dateItem = (name: string, date: string, today: string): MaintenanceItem =>
   }
 }
 
+export const OIL_CHANGE = 'Cambio de aceite'
+
 const oilItem = (dueKm: number, currentKm: number | null): MaintenanceItem => {
   const due = `A los ${formatKm(dueKm)}`
-  const name = 'Cambio de aceite'
+  const name = OIL_CHANGE
   if (currentKm === null) {
-    return { name, status: 'ok', remaining: 'Añade los kilómetros actuales', due }
+    return { name, status: 'ok', left: null, remaining: 'Añade los kilómetros actuales', due }
   }
   const left = dueKm - currentKm
   return {
     name,
     status: statusOf(left, SOON_KM),
+    left,
     remaining:
       left === 0
         ? 'Toca ahora'

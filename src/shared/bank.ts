@@ -13,6 +13,9 @@ export const bankLabel = (id: string): string => (isBank(id) ? BANKS[id].label :
 export const bankAccount = (id: string): Account | undefined =>
   isBank(id) ? BANKS[id].account : undefined
 
+/** Días de antelación con los que se avisa de que caduca el permiso. */
+export const PERMIT_WARN_DAYS = 10
+
 export interface BankAccount {
   /** Últimas cifras del número. */
   ending: string
