@@ -1272,16 +1272,6 @@ main > .page-header + section {
 .money-totals .negative {
   color: var(--danger);
 }
-.money-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  align-items: start;
-  gap: 28px;
-  margin-top: 16px;
-}
-.money-columns h3 {
-  margin: 0 0 10px;
-}
 .money-list {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1327,7 +1317,75 @@ main > .page-header + section {
   text-align: right;
 }
 
-.money-list .planned :is(strong, b) {
+/* Banco */
+.bank {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.bank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.bank-row svg {
+  flex: none;
+}
+.bank-row p {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Una fila por movimiento */
+.movements {
+  margin-top: 16px;
+}
+.year-table.movements :is(th, td) {
+  padding-inline: 10px;
+  text-align: left;
+}
+.year-table.movements :is(th, td):last-child {
+  text-align: right;
+}
+.movements td {
+  white-space: nowrap;
+}
+.movements tbody tr {
+  cursor: pointer;
+}
+.movements tbody tr:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.movements tbody th {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.movements button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+.movements small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.movements small.undecided {
+  color: var(--accent);
+}
+.movements td:last-child {
+  font-weight: 700;
+}
+.movements td.income {
+  color: var(--accent);
+}
+.movements .uncounted :is(button, td) {
   color: var(--muted);
 }
 

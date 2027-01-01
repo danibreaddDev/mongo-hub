@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog } from 'electron'
+import { registerBankModule } from './bank'
 import { openDatabase } from './database'
 import { registerDocumentsModule } from './documents'
 import { declareMediaScheme } from './event-media'
@@ -71,6 +72,7 @@ if (!app.requestSingleInstanceLock()) {
       registerMusicModule(db)
       registerDocumentsModule(db)
       registerMoneyModule(db)
+      registerBankModule()
       registerHealthModule()
       createWindow()
     } catch (error) {

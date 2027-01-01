@@ -93,6 +93,10 @@ y con qué frecuencia lo voy a usar.
 - [x] Resumen: estimación del próximo entrenamiento, según lo hecho y la revisión del lunes
 - [x] Diario: la estimación de cada ejercicio mientras se entrena
 - [ ] Crear una semana en Google (solo está simulado) y guardar las medidas en la hoja real
+- [x] Leer los movimientos de Cajamar con Enable Banking, solo lectura, y apuntarlos solos
+- [x] Ejecutar en Supabase la migración `20270101100000_bank_movements.sql`
+- [ ] Conectar la cuenta real de Cajamar y revisar cómo llegan los conceptos
+- [ ] Conectar Revolut y reconocer los traspasos entre cuentas propias
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
 
@@ -174,3 +178,9 @@ y con qué frecuencia lo voy a usar.
 | 2026-12-29 | Al guardar un número se quita el formato de fecha de esa casilla, y los kilos se leen por su valor y no por lo que se ve | Algunas casillas de la hoja enseñaban 12,5 kg como «11.1» |
 | 2026-12-29 | La estimación de Salud usa una regla fija: repeticiones hasta el tope del rango y después kilos | Con las semanas reales, igualó o superó lo estimado en 6 de cada 10 series. Se enseña ese dato para no darla por segura |
 | 2026-12-29 | La revisión semanal solo frena la estimación, con unos pesos elegidos a mano | Casi todas las revisiones son iguales: aún no hay datos para aprender cuánto influye cada respuesta |
+| 2027-01-01 | El banco se lee con Enable Banking, solo con permiso de consulta | Es gratis para cuentas propias y tiene Cajamar y Revolut; la API de los bancos exige una licencia |
+| 2027-01-01 | La clave y el permiso del banco se guardan cifrados en el equipo, no en `.env` ni en Supabase | Permiten leer la cuenta; los movimientos sí van a Supabase, como los demás |
+| 2027-01-01 | Al dar permiso, la dirección de vuelta se copia a mano | Tiene que ser https, y así no hace falta un certificado propio ni que el código pase por otra web |
+| 2027-01-01 | El banco va dentro de «Ingresos y gastos» y lo claro se apunta solo; lo dudoso sale en la lista sin sumar hasta decir qué es | Que no haya que apuntar nada a mano, sin contar dos veces ni adivinar |
+| 2027-01-01 | Si el importe del banco y el de la app no coinciden, manda el del banco, solo en esa fecha | Es lo que se ha cobrado de verdad |
+| 2027-01-01 | «Ingresos y gastos» es una tabla con una fila por movimiento, también los que no suman | Se ve todo lo del banco en un sitio, con su entidad y el motivo si no cuenta |

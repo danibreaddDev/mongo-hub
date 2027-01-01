@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { BankReader, BankResult } from '@shared/bank'
 import type { DocumentFileStore, DocumentsRepository } from '@shared/documents'
 import type { HealthRepository, HealthResult } from '@shared/health'
 import type { MoneyRepository } from '@shared/money'
@@ -63,7 +64,24 @@ const copySecret = (text: string): Promise<void> =>
 
 const money: MoneyRepository = {
   transactions: store('money:transactions'),
-  subscriptions: store('money:subscriptions')
+  subscriptions: store('money:subscriptions'),
+  bankMovements: store('money:bank-movements')
+}
+
+/** Cada método devuelve su resultado o el motivo del fallo; lo interpreta bank.ts. */
+type BankBridge = {
+  [Name in keyof BankReader]: (
+    ...args: Parameters<BankReader[Name]>
+  ) => Promise<BankResult<Awaited<ReturnType<BankReader[Name]>>>>
+}
+
+const bank: BankBridge = {
+  status: () => ipcRenderer.invoke('bank:status'),
+  setup: (setup) => ipcRenderer.invoke('bank:setup', setup),
+  start: (id) => ipcRenderer.invoke('bank:start', id),
+  finish: (address, since) => ipcRenderer.invoke('bank:finish', address, since),
+  read: (force) => ipcRenderer.invoke('bank:read', force),
+  disconnect: (id) => ipcRenderer.invoke('bank:disconnect', id)
 }
 
 /** Cada método devuelve su resultado o el motivo del fallo; lo interpreta el repositorio. */
@@ -87,6 +105,7 @@ const health: HealthBridge = {
 }
 
 const hub = {
+  bank,
   health,
   money,
   music,

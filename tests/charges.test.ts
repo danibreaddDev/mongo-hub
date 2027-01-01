@@ -13,6 +13,7 @@ import {
 } from '@shared/charges'
 import { expenseDebts, peopleDebts, uncoveredPayments } from '@shared/debts'
 import {
+  bankMovementSchema,
   subscriptionSchema,
   transactionSchema,
   type MoneyRepository,
@@ -32,7 +33,8 @@ beforeEach(() => {
   db = openDatabase(':memory:')
   repository = {
     transactions: createSqliteStore(db, 'money_transactions', transactionSchema, ['repeatAmounts']),
-    subscriptions: createSqliteStore(db, 'money_subscriptions', subscriptionSchema, ['members'])
+    subscriptions: createSqliteStore(db, 'money_subscriptions', subscriptionSchema, ['members']),
+    bankMovements: createSqliteStore(db, 'money_bank_movements', bankMovementSchema)
   }
 })
 afterEach(() => db.close())

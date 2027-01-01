@@ -56,7 +56,11 @@ const shareIncome = (
 })
 
 /** Gastos de los cobros entre dos días, por su importe completo. */
-const chargesBetween = (subscription: Subscription, from: string, to: string): TransactionInput[] =>
+export const chargesBetween = (
+  subscription: Subscription,
+  from: string,
+  to: string
+): TransactionInput[] =>
   subscription.status === 'cancelled'
     ? []
     : paymentsBetween(subscription, later(from, subscription.billingDate), to).map((date) => ({
@@ -175,6 +179,55 @@ export const paymentIncome = (
       }
     : null
 
+/**
+ * Guarda un pago nuevo o, con su posición, uno editado. Lo que ya entró como ingreso el día del
+ * cobro no se apunta otra vez. El ingreso va antes: si algo falla, reintentar completa lo que falte.
+ */
+export async function savePayment(
+  repository: MoneyRepository,
+  subscription: Subscription,
+  member: Member,
+  payment: DebtPayment,
+  index?: number
+): Promise<Subscription> {
+  const payments = (
+    index === undefined ? [...member.payments, payment] : member.payments.with(index, payment)
+  ).toSorted((a, b) => b.date.localeCompare(a.date))
+  const transactions = await repository.transactions.list()
+  const amount =
+    uncoveredPayments(
+      subscription,
+      { ...member, payments },
+      isCovered(transactions, subscription.id, member.id)
+    ).get(payment.id ?? '') ?? 0
+  const income = paymentIncome(subscription, member, { ...payment, amount })
+  if (income) {
+    const saved = transactions.find((item) => item.source === income.source)
+    if (saved && amount > 0) {
+      const { id, createdAt: _created, updatedAt: _updated, ...rest } = saved
+      await repository.transactions.update(id, { ...rest, amount, date: income.date })
+    } else if (saved) {
+      await repository.transactions.remove(saved.id)
+    } else if (amount > 0) {
+      await repository.transactions.create(income)
+    }
+  }
+  return savePayments(repository, subscription, member, payments)
+}
+
+export function savePayments(
+  repository: MoneyRepository,
+  subscription: Subscription,
+  member: Member,
+  payments: DebtPayment[]
+): Promise<Subscription> {
+  const { id, createdAt: _created, updatedAt: _updated, ...input } = subscription
+  return repository.subscriptions.update(id, {
+    ...input,
+    members: input.members.map((other) => (other.id === member.id ? { ...other, payments } : other))
+  })
+}
+
 /** Ingreso de lo que paga una persona por un gasto que te debía. */
 export const debtIncome = (expense: Transaction, payment: DebtPayment): TransactionInput => ({
   type: 'income',
@@ -292,7 +345,7 @@ async function recordRepeats(
  * Apunta como ingreso lo que le toca a cada persona en los cobros que ya son un gasto. Si alguien
  * había pagado ese cobro, su pago deja de contar aparte.
  */
-async function recordShares(
+export async function recordShares(
   { transactions: store }: MoneyRepository,
   { transactions, subscriptions }: MoneyData,
   today: string

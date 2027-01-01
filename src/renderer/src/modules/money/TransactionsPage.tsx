@@ -8,18 +8,25 @@ import {
   plannedRepeats,
   type Repeated
 } from '@shared/charges'
+import { bankLabel } from '@shared/bank'
+import { uncountedMovements } from '@shared/bank-movements'
 import { localDate } from '@shared/event-dates'
 import { expenseDebts } from '@shared/debts'
 import { formatDate } from '@shared/fields'
 import {
+  ACCOUNT_LABELS,
   BILLING_CYCLES,
+  TRANSACTION_TYPE_LABELS,
   addMonths,
   formatMoney,
   totalsOf,
+  type BankMovement,
   type Subscription,
   type Transaction,
   type TransactionType
 } from '@shared/money'
+import { BankMovementDialog } from './BankMovementDialog'
+import { BankPanel } from './BankPanel'
 import { useMoney } from './MoneyLayout'
 import { monthName } from './month-name'
 import { plannedText } from './planned-text'
@@ -27,19 +34,31 @@ import { SubscriptionDialog } from './SubscriptionDialog'
 import { TransactionDialog } from './TransactionDialog'
 import { YearAmountsDialog } from './YearAmountsDialog'
 
-const COLUMNS = [
-  { type: 'income', title: 'Ingresos', empty: 'No hay ingresos' },
-  { type: 'expense', title: 'Gastos', empty: 'No hay gastos' }
-] as const
+/** Una fila de la tabla: un movimiento apuntado, previsto o del banco. */
+interface Row {
+  id: string
+  date: string
+  type: TransactionType
+  amount: number
+  concept: string
+  entity: string
+  details: (string | false | null | undefined)[]
+  /** Si suma en los totales. */
+  counts: boolean
+  /** Si falta decir qué es. */
+  undecided?: boolean
+  open: () => void
+}
 
 export function TransactionsPage() {
-  const { transactions, subscriptions } = useMoney()
+  const { transactions, subscriptions, movements } = useMoney()
   const [params] = useSearchParams()
   const [month, setMonth] = useState(() => params.get('mes') ?? localDate().slice(0, 7))
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [adding, setAdding] = useState<TransactionType | null>(null)
   const [repeated, setRepeated] = useState<Repeated | null>(null)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
+  const [movement, setMovement] = useState<BankMovement | null>(null)
 
   const planned = [
     ...subscriptions.flatMap((item) =>
@@ -63,17 +82,57 @@ export function TransactionsPage() {
     expenseDebts(transactions).map(({ transaction, debt }) => [transaction.id, debt])
   )
   const unpaid = pendingShares(subscriptions)
-  const visible = [
-    ...planned,
-    ...transactions
-      .filter((transaction) => transaction.date.startsWith(month))
-      .map((transaction) => ({
-        ...transaction,
-        planned: false,
-        open: () => setEditing(transaction)
-      }))
+  const linked = new Map(movements.map((item) => [item.linkedTo, item]))
+  const accounts = new Map(subscriptions.map(({ id, account }) => [id, ACCOUNT_LABELS[account]]))
+
+  /** El banco del que se ha leído; si no, la cuenta de la suscripción o que se apuntó a mano. */
+  const entityOf = (source: string | null, bank?: string): string => {
+    if (bank) return bankLabel(bank)
+    const [kind, id = ''] = source?.split(':') ?? []
+    if (kind === 'charge') return accounts.get(id) ?? '—'
+    return kind === 'share' ? '—' : 'A mano'
+  }
+
+  const recorded = transactions.filter(({ date }) => date.startsWith(month))
+  const rows: Row[] = [
+    ...planned.map((item) => ({
+      ...item,
+      entity: entityOf(item.source),
+      details: ['Previsto', item.category, item.repeat && BILLING_CYCLES[item.repeat].label],
+      counts: true
+    })),
+    ...recorded.map((item): Row => {
+      const own = linked.get(item.id) ?? linked.get(item.source)
+      const pending = unpaid.get(item.source ?? '') ?? 0
+      const debt = owed.get(item.id) ?? 0
+      return {
+        ...item,
+        entity: entityOf(item.source, own?.bank),
+        details: [
+          own && own.concept !== item.concept && own.concept,
+          item.category,
+          item.repeat && BILLING_CYCLES[item.repeat].label,
+          pending > 0 && `Falta que te pague ${formatMoney(pending)}`,
+          debt > 0 && `${item.debtor} te debe ${formatMoney(debt)}`
+        ],
+        counts: true,
+        open: () => setEditing(item)
+      }
+    }),
+    ...uncountedMovements({ transactions, subscriptions, movements })
+      .filter((item) => item.movement.date.startsWith(month))
+      .map(
+        ({ movement: item, reason, undecided }): Row => ({
+          ...item,
+          entity: bankLabel(item.bank),
+          details: [reason],
+          counts: false,
+          undecided,
+          open: () => setMovement(item)
+        })
+      )
   ].sort((a, b) => b.date.localeCompare(a.date))
-  const { income, expense, balance } = totalsOf(visible)
+  const { income, expense, balance } = totalsOf(rows.filter(({ counts }) => counts))
 
   return (
     <>
@@ -88,6 +147,8 @@ export function TransactionsPage() {
           </button>
         </div>
       </header>
+
+      <BankPanel />
 
       <div className="month">
         <button
@@ -128,54 +189,46 @@ export function TransactionsPage() {
         </p>
       )}
 
-      <div className="money-columns">
-        {COLUMNS.map(({ type, title, empty }) => {
-          const items = visible.filter((transaction) => transaction.type === type)
-          return (
-            <section key={type} aria-label={title}>
-              <h3>{title}</h3>
-              {items.length === 0 ? (
-                <p className="hint">
-                  {empty} en {monthName(month)}.
-                </p>
-              ) : (
-                <ul className="money-list">
-                  {items.map((transaction) => (
-                    <li key={transaction.id} className={transaction.planned ? 'planned' : undefined}>
-                      <button onClick={transaction.open}>
-                        <span>
-                          <strong>{transaction.concept}</strong>
-                          <small>
-                            {[
-                              transaction.planned && 'Previsto',
-                              formatDate(transaction.date),
-                              transaction.category,
-                              transaction.repeat && BILLING_CYCLES[transaction.repeat].label,
-                              (unpaid.get(transaction.source ?? '') ?? 0) > 0 &&
-                                `Falta que te pague ${formatMoney(unpaid.get(transaction.source!)!)}`,
-                              (owed.get(transaction.id) ?? 0) > 0 &&
-                                `${transaction.debtor} te debe ${formatMoney(owed.get(transaction.id)!)}`
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </small>
-                        </span>
-                        <b className={type}>
-                          {type === 'income' ? '+' : '−'}
-                          {formatMoney(transaction.amount)}
-                        </b>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )
-        })}
-      </div>
+      {rows.length === 0 ? (
+        <p className="hint">No hay movimientos en {monthName(month)}.</p>
+      ) : (
+        <table className="year-table movements">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Movimiento</th>
+              <th scope="col">Entidad</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className={row.counts ? undefined : 'uncounted'} onClick={row.open}>
+                <td>{formatDate(row.date)}</td>
+                <th scope="row">
+                  <button>{row.concept}</button>
+                  <small className={row.undecided ? 'undecided' : undefined}>
+                    {row.details.filter(Boolean).join(' · ')}
+                  </small>
+                </th>
+                <td>{row.entity}</td>
+                <td>{TRANSACTION_TYPE_LABELS[row.type]}</td>
+                <td className={row.type}>
+                  {row.type === 'income' ? '+' : '−'}
+                  {formatMoney(row.amount)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       {subscription && (
         <SubscriptionDialog subscription={subscription} onClose={() => setSubscription(null)} />
+      )}
+      {movement && (
+        <BankMovementDialog movement={movement} onClose={() => setMovement(null)} />
       )}
       {repeated && (
         <YearAmountsDialog

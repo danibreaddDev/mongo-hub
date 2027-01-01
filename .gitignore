@@ -17,3 +17,6 @@ public/documentacion/*
 !public/documentacion/.gitkeep
 *.p12
 *.pfx
+
+# Claves privadas, como la de Enable Banking
+*.pem
