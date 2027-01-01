@@ -1,3 +1,4 @@
+import { categorizer } from '@shared/categories'
 import { isManual, isShareDue, repeatAfterEdit, sharesOfCharge } from '@shared/charges'
 import { expenseDebts } from '@shared/debts'
 import { localDate } from '@shared/event-dates'
@@ -14,17 +15,7 @@ import { NotesField, SelectField, TextField } from '../../components/Field'
 import { formatAmountInput } from './amount'
 import { useMoney } from './MoneyLayout'
 import { moneyRepository } from './repository'
-
-const SUGGESTED_CATEGORIES = [
-  'Casa',
-  'Comida',
-  'Coche',
-  'Ocio',
-  'Ropa',
-  'Salud',
-  'Suscripciones',
-  'Nómina'
-]
+import { SUGGESTED_CATEGORIES } from './suggested-categories'
 
 const REPEAT_LABELS = {
   '': 'No se repite',
@@ -126,7 +117,7 @@ export function TransactionDialog({
             label="Categoría"
             name="category"
             list="money-categories"
-            value={transaction?.category}
+            value={transaction && categorizer(transactions)(transaction)}
             errors={errors}
           />
           <datalist id="money-categories">

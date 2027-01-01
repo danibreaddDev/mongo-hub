@@ -1,3 +1,4 @@
+import { categorizer } from './categories'
 import { plannedCharges, plannedRepeats } from './charges'
 import { localDate } from './event-dates'
 import {
@@ -32,11 +33,15 @@ export interface YearSummary extends Totals {
 
 const NO_CATEGORY = 'Sin categoría'
 
-function categoriesOf(items: TransactionInput[], type: TransactionType): CategoryTotal[] {
+function categoriesOf(
+  items: TransactionInput[],
+  type: TransactionType,
+  categoryOf: (item: TransactionInput) => string | null
+): CategoryTotal[] {
   const groups = new Map<string, { name: string; items: TransactionInput[] }>()
   for (const item of items) {
     if (item.type !== type) continue
-    const name = item.category ?? NO_CATEGORY
+    const name = categoryOf(item) ?? NO_CATEGORY
     const key = name.toLocaleLowerCase('es')
     const group = groups.get(key) ?? { name, items: [] }
     group.items.push(item)
@@ -67,11 +72,15 @@ export function yearSummary(
     allPlanned.push(...planned)
     return { month, ...totalsOf(items), planned: totalsOf(planned) }
   })
+  const categoryOf = categorizer(transactions)
   return {
     ...totalsOf(all),
     months,
     planned: totalsOf(allPlanned),
-    categories: { income: categoriesOf(all, 'income'), expense: categoriesOf(all, 'expense') }
+    categories: {
+      income: categoriesOf(all, 'income', categoryOf),
+      expense: categoriesOf(all, 'expense', categoryOf)
+    }
   }
 }
 

@@ -172,6 +172,15 @@ const MIGRATIONS = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+  `,
+  `
+  CREATE TABLE money_budgets (
+    id TEXT PRIMARY KEY,
+    category TEXT NOT NULL UNIQUE,
+    amount REAL NOT NULL CHECK (amount > 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
   `
 ]
 

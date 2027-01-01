@@ -71,6 +71,9 @@ la contraseña de tu cuenta: usa una larga que no uses en otro sitio.
   como la nómina, se apuntan solos cada semana, mes, trimestre, semestre o año, y cada fecha puede
   tener su propio importe.
   Con el banco conectado, entran solos los de la cuenta.
+- **Límites:** cuánto quieres gastar al mes en cada categoría, cuánto llevas y cuánto ahorrarías si los
+  cumples. Cuenta lo previsto y descuenta lo que te pagan los demás. Los gastos del banco se clasifican
+  solos por palabras como «restaurante» o «cine» y por la categoría que pongas a otro con el mismo nombre.
 - **Previsión anual:** ingresos frente a gastos de cada año, mes a mes y por categoría, con lo previsto.
 - **Suscripciones:** importe, cada cuánto se cobran, próximo cobro y coste medio al mes y al año.
 - **Te deben:** en cada suscripción se puede añadir a quienes la pagan contigo, con su parte y desde

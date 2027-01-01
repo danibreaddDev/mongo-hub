@@ -1,5 +1,6 @@
-import { ArrowLeftRight, CalendarClock, ChartColumn, HandCoins, Wallet } from 'lucide-react'
+import { ArrowLeftRight, CalendarClock, ChartColumn, Gauge, HandCoins, Wallet } from 'lucide-react'
 import type { HubModule } from '..'
+import { BudgetsPage } from './BudgetsPage'
 import { DebtsPage } from './DebtsPage'
 import { MoneyLayout } from './MoneyLayout'
 import { PaymentNotifier } from './PaymentNotifier'
@@ -21,6 +22,7 @@ export const moneyModule: HubModule = {
       icon: ArrowLeftRight,
       element: <TransactionsPage />
     },
+    { path: 'limites', name: 'Límites', icon: Gauge, element: <BudgetsPage /> },
     { path: 'anual', name: 'Previsión anual', icon: ChartColumn, element: <YearPage /> },
     {
       path: 'suscripciones',

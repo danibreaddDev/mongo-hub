@@ -165,6 +165,12 @@ export const bankMovementSchema = z.object({
   linkedTo: optionalText()
 })
 
+/** Límite de gasto al mes de una categoría. */
+export const budgetSchema = z.object({
+  category: z.string().trim().min(1, 'Escribe la categoría').max(60),
+  amount
+})
+
 export type MemberShare = z.output<typeof memberShareSchema>
 export type DebtPayment = z.output<typeof debtPaymentSchema>
 export type Member = z.output<typeof memberSchema>
@@ -173,6 +179,8 @@ export type Transaction = TransactionInput & Stored
 export type SubscriptionInput = z.output<typeof subscriptionSchema>
 export type Subscription = SubscriptionInput & Stored
 
+export type BudgetInput = z.output<typeof budgetSchema>
+export type Budget = BudgetInput & Stored
 export type BankMovementInput = z.output<typeof bankMovementSchema>
 export type BankMovement = BankMovementInput & Stored
 
@@ -181,6 +189,7 @@ export interface MoneyRepository {
   transactions: CollectionStore<Transaction, TransactionInput>
   subscriptions: CollectionStore<Subscription, SubscriptionInput>
   bankMovements: CollectionStore<BankMovement, BankMovementInput>
+  budgets: CollectionStore<Budget, BudgetInput>
 }
 
 const euros = new Intl.NumberFormat('es-ES', {

@@ -3,7 +3,12 @@ import { join, resolve } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { storedFields, toColumn } from '@shared/columns'
 import { healthCardSchema, identitySchema, recordSchema, vehicleSchema } from '@shared/documents'
-import { subscriptionSchema, transactionSchema } from '@shared/money'
+import {
+  bankMovementSchema,
+  budgetSchema,
+  subscriptionSchema,
+  transactionSchema
+} from '@shared/money'
 import { albumSchema, eventSchema } from '@shared/music'
 import { sealedEntrySchema, vaultKeySchema } from '@shared/vault'
 import { afterAll, beforeAll, expect, test } from 'vitest'
@@ -58,6 +63,8 @@ test('las tablas tienen todos los campos de la app', async () => {
     ['music_events', eventSchema],
     ['money_transactions', transactionSchema],
     ['money_subscriptions', subscriptionSchema],
+    ['money_bank_movements', bankMovementSchema],
+    ['money_budgets', budgetSchema],
     ['documents_identities', identitySchema],
     ['documents_vehicles', vehicleSchema],
     ['documents_records', recordSchema],
@@ -145,7 +152,8 @@ test('los datos monetarios solo los ve su dueño', async () => {
       'money_bank_movements',
       'reference, bank, type, amount, concept, date',
       "'a-0', 'cajamar', 'expense', 12.99, 'Cena', '2026-12-01'"
-    ]
+    ],
+    ['money_budgets', 'category, amount', "'Ocio', 50"]
   ]) {
     await as(ANA, `insert into ${table} (${columns}) values (${values})`)
     expect((await as(ANA, `select * from ${table}`)).rows).toHaveLength(1)

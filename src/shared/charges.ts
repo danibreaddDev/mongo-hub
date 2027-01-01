@@ -13,7 +13,7 @@ import {
   type TransactionInput
 } from './money'
 
-const CATEGORY = 'Suscripciones'
+export const CATEGORY = 'Suscripciones'
 
 const NO_REPEAT = { repeat: null, repeatFrom: null, repeatAmount: null, repeatAmounts: {} }
 

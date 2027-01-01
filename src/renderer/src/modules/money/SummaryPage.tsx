@@ -1,9 +1,11 @@
 import { Link, useNavigate } from 'react-router'
+import { monthPlan } from '@shared/budgets'
 import { localDate } from '@shared/event-dates'
 import { upcomingThisMonth, type Upcoming } from '@shared/forecast'
 import { ACCOUNT_LABELS, formatMoney } from '@shared/money'
 import { yearSummary } from '@shared/year-summary'
 import { BankPanel } from './BankPanel'
+import { BudgetBar } from './BudgetBar'
 import { useMoney } from './MoneyLayout'
 import { monthName } from './month-name'
 import { MovementList, movementRows, type MovementRow } from './MovementList'
@@ -32,6 +34,7 @@ export function SummaryPage() {
   const current = summary.months.find((item) => item.month === month)!
   const upcoming = upcomingThisMonth(data)
   const planned = plannedText(current.planned)
+  const { uses } = monthPlan(data, data.budgets, month)
 
   const upcomingRows = upcoming.map(
     (item): MovementRow => ({
@@ -76,6 +79,22 @@ export function SummaryPage() {
         </dl>
         {planned && <p className="hint">Incluye lo previsto: {planned}.</p>}
         <TransferHint month={month} />
+      </section>
+
+      <section className="summary-section">
+        <h2>
+          Límites del mes{' '}
+          <Link to="/monetario/limites">{uses.length > 0 ? 'Ver detalle' : 'Poner límites'}</Link>
+        </h2>
+        {uses.length > 0 && (
+          <ul className="budgets compact">
+            {uses.map((use) => (
+              <li key={use.budget.id}>
+                <BudgetBar use={use} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <div className="money-columns summary-section">
