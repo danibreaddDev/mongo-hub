@@ -10,6 +10,7 @@ import {
 } from '@shared/bank-movements'
 import {
   bankMovementSchema,
+  budgetSchema,
   subscriptionSchema,
   transactionSchema,
   type BankMovementInput,
@@ -29,7 +30,8 @@ beforeEach(() => {
   repository = {
     transactions: createSqliteStore(db, 'money_transactions', transactionSchema, ['repeatAmounts']),
     subscriptions: createSqliteStore(db, 'money_subscriptions', subscriptionSchema, ['members']),
-    bankMovements: createSqliteStore(db, 'money_bank_movements', bankMovementSchema)
+    bankMovements: createSqliteStore(db, 'money_bank_movements', bankMovementSchema),
+    budgets: createSqliteStore(db, 'money_budgets', budgetSchema)
   }
 })
 afterEach(() => db.close())

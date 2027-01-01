@@ -65,7 +65,8 @@ const copySecret = (text: string): Promise<void> =>
 const money: MoneyRepository = {
   transactions: store('money:transactions'),
   subscriptions: store('money:subscriptions'),
-  bankMovements: store('money:bank-movements')
+  bankMovements: store('money:bank-movements'),
+  budgets: store('money:budgets')
 }
 
 /** Cada método devuelve su resultado o el motivo del fallo; lo interpreta bank.ts. */

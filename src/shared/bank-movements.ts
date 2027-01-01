@@ -1,4 +1,5 @@
 import { bankAccount } from './bank'
+import { conceptKey, words } from './categories'
 import {
   chargesBetween,
   debtIncome,
@@ -53,26 +54,12 @@ export type Resolution =
   /** Su cobro está previsto para dentro de unos días: se unirá entonces. */
   | { kind: 'wait'; concept: string; date: string }
 
-const words = (text: string): string[] =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length > 2)
-
 /** Si en el concepto del banco están todas las palabras de un nombre. */
 export function mentions(concept: string, name: string): boolean {
   const found = new Set(words(concept))
   const wanted = words(name)
   return wanted.length > 0 && wanted.every((word) => found.has(word))
 }
-
-/** Concepto sin números, que cambian de una vez a otra (fechas, tarjetas, referencias). */
-const conceptKey = (concept: string): string =>
-  words(concept)
-    .filter((word) => !/\d/.test(word))
-    .join(' ')
 
 /** Dinero que va a la cuenta de Revolut o vuelve de ella, leído desde otro banco. */
 const isRevolutTransfer = ({ bank, concept }: BankMovement): boolean =>

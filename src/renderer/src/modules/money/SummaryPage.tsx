@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router'
 import { bankAccount } from '@shared/bank'
+import { monthPlan } from '@shared/budgets'
 import { localDate } from '@shared/event-dates'
 import { expectedBalance, upcomingThisMonth } from '@shared/forecast'
 import { ACCOUNT_LABELS, formatMoney } from '@shared/money'
 import { yearSummary } from '@shared/year-summary'
 import { BankPanel } from './BankPanel'
+import { BudgetBar } from './BudgetBar'
 import { useMoney } from './MoneyLayout'
 import { monthName } from './month-name'
 import { MovementList, movementRows, type MovementRow } from './MovementList'
@@ -39,6 +41,7 @@ export function SummaryPage() {
           banks.status!.connections.map(({ bank }) => bankAccount(bank))
         )
   const planned = plannedText(current.planned)
+  const { uses } = monthPlan(data, data.budgets, month)
 
   const upcomingRows = upcoming.map(
     (item): MovementRow => ({
@@ -94,6 +97,22 @@ export function SummaryPage() {
             El saldo estimado parte del de hoy y cuenta solo lo previsto en esta cuenta, no los gastos
             del día a día.
           </p>
+        )}
+      </section>
+
+      <section className="summary-section">
+        <h2>
+          Límites del mes{' '}
+          <Link to="/monetario/limites">{uses.length > 0 ? 'Ver detalle' : 'Poner límites'}</Link>
+        </h2>
+        {uses.length > 0 && (
+          <ul className="budgets compact">
+            {uses.map((use) => (
+              <li key={use.budget.id}>
+                <BudgetBar use={use} />
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

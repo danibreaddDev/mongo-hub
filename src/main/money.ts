@@ -1,5 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { bankMovementSchema, subscriptionSchema, transactionSchema } from '@shared/money'
+import {
+  bankMovementSchema,
+  budgetSchema,
+  subscriptionSchema,
+  transactionSchema
+} from '@shared/money'
 import { exposeStore } from './expose-store'
 import { createSqliteStore } from './sqlite-store'
 
@@ -16,4 +21,5 @@ export function registerMoneyModule(db: DatabaseSync): void {
     'money:bank-movements',
     createSqliteStore(db, 'money_bank_movements', bankMovementSchema)
   )
+  exposeStore('money:budgets', createSqliteStore(db, 'money_budgets', budgetSchema))
 }

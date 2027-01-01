@@ -8,6 +8,7 @@
   --accent: light-dark(#0b5f73, #7fd0e0);
   --on-accent: light-dark(#ffffff, #0c1f24);
   --danger: light-dark(#a92b22, #ff9c92);
+  --warning: light-dark(#8a5a00, #f0b95a);
   --income: light-dark(#1a7a3c, #63d48c);
   /* Ingresos y gastos en los gráficos: se distinguen también con daltonismo. */
   --chart-income: light-dark(#007fa8, #2f9db5);
@@ -1399,6 +1400,85 @@ main > .page-header + section {
 }
 .money-columns .movements {
   margin-top: 0;
+}
+
+/* Límites de gasto */
+.budgets {
+  display: grid;
+  gap: 12px;
+  max-width: 680px;
+}
+.budgets.compact {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  max-width: none;
+}
+.budgets li {
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.budgets li > div:not(.budget-bar) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.budget-bar {
+  --fill: var(--accent);
+  flex: 1;
+  min-width: 0;
+}
+.budget-bar.near {
+  --fill: var(--warning);
+}
+.budget-bar.over {
+  --fill: var(--danger);
+}
+.budget-bar p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.budget-bar strong {
+  overflow-wrap: anywhere;
+}
+.budget-bar p span {
+  color: var(--muted);
+}
+.budget-bar b {
+  color: var(--ink);
+}
+.budget-bar .track {
+  display: flex;
+  height: 8px;
+  margin: 8px 0 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.budget-bar .track > div {
+  background: var(--fill);
+}
+.budget-bar .track > .planned {
+  background: repeating-linear-gradient(45deg, var(--fill) 0 2px, transparent 2px 5px);
+}
+.budget-bar small {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.budget-bar:is(.near, .over) small {
+  color: var(--fill);
+}
+.budgets summary {
+  margin-top: 10px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.budgets .movements {
+  margin-top: 8px;
+  padding: 0;
 }
 
 /* Una fila por movimiento */

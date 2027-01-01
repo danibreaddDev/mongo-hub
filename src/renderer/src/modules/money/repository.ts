@@ -1,5 +1,6 @@
 import {
   bankMovementSchema,
+  budgetSchema,
   subscriptionSchema,
   transactionSchema,
   type MoneyRepository
@@ -12,6 +13,7 @@ export const moneyRepository: MoneyRepository = supabase
   ? {
       transactions: createSupabaseStore(supabase, 'money_transactions', transactionSchema),
       subscriptions: createSupabaseStore(supabase, 'money_subscriptions', subscriptionSchema),
-      bankMovements: createSupabaseStore(supabase, 'money_bank_movements', bankMovementSchema)
+      bankMovements: createSupabaseStore(supabase, 'money_bank_movements', bankMovementSchema),
+      budgets: createSupabaseStore(supabase, 'money_budgets', budgetSchema)
     }
   : window.hub.money

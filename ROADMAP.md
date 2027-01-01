@@ -96,7 +96,9 @@ y con qué frecuencia lo voy a usar.
 - [x] Leer los movimientos de Cajamar con Enable Banking, solo lectura, y apuntarlos solos
 - [x] Ejecutar en Supabase la migración `20270101100000_bank_movements.sql`
 - [ ] Conectar la cuenta real de Cajamar y revisar cómo llegan los conceptos
-- [ ] Conectar Revolut y reconocer los traspasos entre cuentas propias
+- [x] Límites de gasto al mes por categoría, con el ahorro que dejan
+- [x] Ejecutar en Supabase la migración `20270101110000_budgets.sql`
+- [ ] Conectar Revolut como segundo banco
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
 
@@ -188,3 +190,5 @@ y con qué frecuencia lo voy a usar.
 | 2027-01-01 | Monetario se reparte en Resumen, Movimientos, Previsión anual, Suscripciones y Te deben; el banco se gestiona en Resumen | Lo primero que se ve es el saldo y lo que falta este mes; el detalle queda en su pestaña |
 | 2027-01-01 | El saldo estimado a fin de mes solo cuenta lo previsto de esa cuenta | Los gastos del día a día no se pueden saber, y lo que se paga con Revolut no sale de ahí |
 | 2027-01-01 | Lo que nombra a Revolut en otro banco es un traspaso: se ve, con su total del mes, pero no suma | El dinero sigue siendo propio, y las suscripciones pagadas con Revolut ya se cuentan; si no lo es, se cambia al pulsarlo |
+| 2027-01-01 | Los límites cuentan el gasto propio: lo previsto suma y lo que pagan los demás resta | Es lo que se puede recortar de verdad |
+| 2027-01-01 | La categoría de los gastos del banco se deduce al leerlos y no se guarda | Al corregir uno cambian todos los del mismo nombre, también los antiguos |
