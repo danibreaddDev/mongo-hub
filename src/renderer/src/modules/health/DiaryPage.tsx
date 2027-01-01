@@ -6,8 +6,6 @@ import {
   copyableSets,
   isBlank,
   isStarted,
-  startsNewWeek,
-  weekdayName,
   type Training,
   type TrainingDay,
   type TrainingWeek
@@ -18,46 +16,10 @@ import { ExerciseFields } from './ExerciseFields'
 import { useHealth } from './HealthLayout'
 import { healthRepository } from './repository'
 import { showSet } from './StrengthChart'
+import { loadToday, type Today } from './today'
 import { inputValue } from './use-check-in'
 import { clearDrafts, collectWrites, draftOf, isComplete, setDraft } from './training-drafts'
 import { readSession, writeSession, type WorkoutSession } from './workout-session'
-
-type Today =
-  | { kind: 'rest' }
-  /** Hace falta una pestaña nueva para esta semana. */
-  | { kind: 'no-tab' }
-  /** La pestaña no tiene ningún día con la forma de siempre. */
-  | { kind: 'unreadable'; tab: string }
-  | { kind: 'workout'; training: Training; day: TrainingDay }
-
-/** La pestaña elegida o, si no, la del entreno en marcha o la semana que toca. */
-async function loadToday(wanted?: string): Promise<Today> {
-  const latest = await healthRepository.training()
-  const session = readSession()
-  const open = async (tab: string, dayName: string): Promise<Today | null> => {
-    if (!latest.tabs.includes(tab)) return null
-    const training = tab === latest.tab ? latest : await healthRepository.training(tab)
-    if (training.days.length === 0) return { kind: 'unreadable', tab }
-    const day = training.days.find((item) => item.day === dayName)
-    return day ? { kind: 'workout', training, day } : null
-  }
-
-  if (session) {
-    const current = await open(session.tab, session.day)
-    if (current) return current
-    // La hoja ya no tiene ese entreno.
-    writeSession(null)
-  }
-
-  const today = weekdayName(localDate())
-  if (wanted !== undefined) return (await open(wanted, today)) ?? { kind: 'rest' }
-  if (latest.days.length === 0) return { kind: 'unreadable', tab: latest.tab }
-  if (!latest.days.some((item) => item.day === today)) return { kind: 'rest' }
-  if (!startsNewWeek(latest.days, today)) return (await open(latest.tab, today))!
-  const next = latest.tabs[latest.tabs.indexOf(latest.tab) + 1]
-  if (next === undefined) return { kind: 'no-tab' }
-  return (await open(next, today)) ?? { kind: 'rest' }
-}
 
 /** El entrenamiento de hoy, ejercicio a ejercicio. Se guarda en la hoja al terminar. */
 export function DiaryPage() {

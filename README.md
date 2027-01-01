@@ -3,6 +3,17 @@
 Mi ecosistema personal en una sola aplicación de escritorio, organizada por módulos.
 Hecha con Electron, React y TypeScript.
 
+## Inicio
+
+Lo primero que se ve al abrir la app: lo que hay que atender en todos los módulos, separado en lo de hoy o con
+retraso, lo que se acerca y lo pendiente sin fecha. Cada aviso lleva a la página donde se resuelve.
+
+- **Documentación:** cambio de aceite, ITV y seguro de los vehículos; DNI y tarjeta sanitaria que caducan.
+- **Monetario:** límites de gasto casi agotados o superados, próximos cobros, lo que te deben, cuentas que
+  se quedan sin dinero y permisos del banco que caducan.
+- **Salud:** el entrenamiento de hoy, mientras no esté hecho, y las revisiones de los lunes sin rellenar.
+- **Música:** los eventos de los próximos 7 días.
+
 ## Módulo de música
 
 - **Colección:** todos los discos (vinilo, CD, digital y casete), con búsqueda y orden.

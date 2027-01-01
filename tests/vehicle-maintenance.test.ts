@@ -24,6 +24,7 @@ test('calcula el próximo cambio de aceite por kilómetros', () => {
   expect(oil('32.000')).toEqual({
     name: 'Cambio de aceite',
     status: 'ok',
+    left: 13000,
     remaining: 'Faltan 13.000 km',
     due: 'A los 45.000 km'
   })

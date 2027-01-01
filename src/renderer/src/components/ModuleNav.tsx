@@ -16,6 +16,23 @@ export function ModuleNav({ module }: { module: HubModule }) {
     setCollapsed(!collapsed)
   }
 
+  const links = module.pages.map((page) => (
+    <li key={page.path}>
+      <NavLink to={`/${module.path}/${page.path}`}>
+        <page.icon size={18} aria-hidden />
+        {page.name}
+      </NavLink>
+    </li>
+  ))
+
+  // Con una sola página no hay nada que plegar.
+  if (links.length === 1) {
+    return (
+      <section>
+        <ul>{links}</ul>
+      </section>
+    )
+  }
   return (
     <section>
       <h2>
@@ -30,14 +47,7 @@ export function ModuleNav({ module }: { module: HubModule }) {
         </button>
       </h2>
       <ul id={listId} hidden={collapsed}>
-        {module.pages.map((page) => (
-          <li key={page.path}>
-            <NavLink to={`/${module.path}/${page.path}`}>
-              <page.icon size={18} aria-hidden />
-              {page.name}
-            </NavLink>
-          </li>
-        ))}
+        {links}
       </ul>
     </section>
   )

@@ -74,6 +74,12 @@ export interface BudgetUse {
   expenses: Transaction[]
 }
 
+/** Parte del límite a partir de la que se avisa. */
+const NEAR = 0.8
+
+export const budgetState = ({ budget, spent, planned, left }: BudgetUse): 'ok' | 'near' | 'over' =>
+  left < 0 ? 'over' : spent + planned >= budget.amount * NEAR ? 'near' : 'ok'
+
 export interface MonthPlan {
   uses: BudgetUse[]
   /** Gastos que no se han podido clasificar. */
