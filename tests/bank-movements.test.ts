@@ -294,7 +294,7 @@ test('recuerda lo que se decide con cada concepto', async () => {
   expect(next.data.movements.map(({ linkedTo }) => linkedTo)).toEqual([IGNORED, IGNORED])
 
   // Si se cambia de idea, vale la última decisión.
-  const changed = next.data.movements[0]!
+  const changed = next.data.movements.find(({ amount }) => amount === 50)!
   await new Promise((resolve) => setTimeout(resolve, 5))
   await resolveMovement(repository, next.data, changed, {
     kind: 'new',

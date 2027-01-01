@@ -1637,12 +1637,12 @@ main > .page-header + section {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   max-width: none;
 }
-.budgets li {
+.budgets > li {
   padding: 16px 20px;
   border-radius: 20px;
   background: var(--surface);
 }
-.budgets li > div:not(.budget-bar) {
+.budgets > li > div:not(.budget-bar) {
   display: flex;
   align-items: center;
   justify-content: space-between;
