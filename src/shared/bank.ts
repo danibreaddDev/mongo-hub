@@ -2,7 +2,8 @@ import type { Account, BankMovementInput } from './money'
 
 /** Bancos que se pueden conectar, con el nombre que usa Enable Banking. Para añadir otro basta con esto. */
 export const BANKS = {
-  cajamar: { label: 'Cajamar', name: 'Cajamar Caja Rural', country: 'ES', account: 'bank' }
+  cajamar: { label: 'Cajamar', name: 'Cajamar Caja Rural', country: 'ES', account: 'bank' },
+  revolut: { label: 'Revolut', name: 'Revolut', country: 'ES', account: 'revolut' }
 } satisfies Record<string, { label: string; name: string; country: string; account: Account }>
 export type BankId = keyof typeof BANKS
 
@@ -18,12 +19,6 @@ export interface BankAccount {
   /** Saldo en euros en la última lectura; null si no se sabe. */
   balance: number | null
 }
-
-/** Lo que suman las cuentas; null si falta el saldo de alguna. */
-export const totalBalance = (accounts: BankAccount[]): number | null =>
-  accounts.length === 0 || accounts.some(({ balance }) => balance === null)
-    ? null
-    : Math.round(accounts.reduce((sum, { balance }) => sum + balance! * 100, 0)) / 100
 
 export interface BankConnection {
   bank: BankId
@@ -61,6 +56,12 @@ export class BankError extends Error {
   }
 }
 
+export interface BankReading {
+  movements: BankMovementInput[]
+  /** Lo que ha fallado, si algún banco no se ha podido leer. */
+  failure: string | null
+}
+
 /** Lectura de las cuentas. No hay forma de mover dinero. */
 export interface BankReader {
   status(): Promise<BankStatus>
@@ -70,6 +71,6 @@ export interface BankReader {
   /** Termina la conexión con la dirección a la que llega el navegador. */
   finish(address: string, since: string): Promise<void>
   /** Movimientos nuevos y recientes. Sin forzar, solo de los bancos que lleven horas sin leerse. */
-  read(force: boolean): Promise<BankMovementInput[]>
+  read(force: boolean): Promise<BankReading>
   disconnect(bank: BankId): Promise<void>
 }

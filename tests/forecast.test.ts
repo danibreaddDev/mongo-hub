@@ -46,15 +46,15 @@ const data = (fields: Partial<BankData> = {}): BankData => ({
   ...fields
 })
 
-test('suma al saldo lo que falta este mes, sin lo que se paga desde otra cuenta', () => {
+test('suma al saldo de cada cuenta lo que le falta este mes', () => {
   const upcoming = upcomingThisMonth(data(), '2026-02-10')
   expect(upcoming.map(({ concept, date }) => [concept, date])).toEqual([
     ['Gimnasio', '2026-02-14'],
     ['Música', '2026-02-20'],
     ['Nómina', '2026-02-28']
   ])
-  expect(expectedBalance(100.1, upcoming, ['bank'])).toBe(1570.1)
-  expect(expectedBalance(100, upcoming, ['bank', 'revolut'])).toBe(1560)
+  expect(expectedBalance(100.1, upcoming, 'bank')).toBe(1570.1)
+  expect(expectedBalance(100, upcoming, 'revolut')).toBe(90)
 })
 
 test('un cobro que el banco ha adelantado no se resta otra vez', () => {
@@ -72,4 +72,22 @@ test('un cobro que el banco ha adelantado no se resta otra vez', () => {
   }
   const upcoming = upcomingThisMonth(data({ movements: [movement] }), '2026-02-10')
   expect(upcoming.map(({ concept }) => concept)).toEqual(['Música', 'Nómina'])
+})
+
+test('lo que se repite se espera en la cuenta donde llegó la última vez', () => {
+  const movement = {
+    ...bankMovementSchema.parse({
+      reference: 'r',
+      bank: 'revolut',
+      type: 'income',
+      amount: 1500,
+      concept: 'NOMINA',
+      date: '2026-01-28',
+      linkedTo: 'nomina'
+    }),
+    ...stored('m')
+  }
+  const upcoming = upcomingThisMonth(data({ movements: [movement] }), '2026-02-10')
+  expect(expectedBalance(0, upcoming, 'revolut')).toBe(1490)
+  expect(expectedBalance(0, upcoming, 'bank')).toBe(-30)
 })

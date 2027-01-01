@@ -264,8 +264,8 @@ test('lo de Revolut es un traspaso y no suma, aunque coincida con el importe de 
       .map(({ name }) => name)
       .sort()
   ).toEqual(['Traspaso a Revolut', 'Traspaso desde Revolut'])
-  expect(revolutTransfers(data.movements, '2026-02')).toEqual({ sent: 15, returned: 20 })
-  expect(revolutTransfers(data.movements, '2026-03')).toEqual({ sent: 0, returned: 0 })
+  expect(revolutTransfers(data, '2026-02')).toEqual({ sent: 15, returned: 20 })
+  expect(revolutTransfers(data, '2026-03')).toEqual({ sent: 0, returned: 0 })
 })
 
 test('lo de Revolut ya apuntado deja de sumar, salvo lo que se haya editado', async () => {
@@ -327,9 +327,55 @@ test('todo lo del banco se ve: sumado en la app o con el motivo por el que no su
   expect(uncounted.map(({ movement, reason }) => [movement.concept, reason]).sort()).toEqual([
     ['BIZUM DE ANA', 'Pago de suscripción, ya sumado'],
     ['GIMNASIO', 'Ya previsto en Gimnasio'],
-    ['TRASPASO', 'Traspaso, no suma']
+    ['TRASPASO', 'No suma']
   ])
   const shown = new Set(data.transactions.map(({ id }) => id))
   const counted = data.movements.filter(({ linkedTo }) => shown.has(linkedTo ?? ''))
   expect(counted.length + uncounted.length).toBe(data.movements.length)
+})
+
+test('con los dos bancos, un traspaso llega dos veces y no suma ninguna', async () => {
+  await arrive({ amount: 50, concept: 'REVOLUT**1234* DUBLIN' })
+  await arrive({ bank: 'revolut', type: 'income', amount: 50, concept: 'Top-up by *1234' })
+  await arrive({ bank: 'revolut', type: 'income', amount: 50, concept: 'Payment from Luis' })
+  await arrive({ bank: 'revolut', amount: 20, concept: 'Transfer to PRUEBA GARCIA' })
+  await arrive({ type: 'income', amount: 20, concept: 'TRANSFERENCIA DE GARCIA PRUEBA' })
+  await arrive({ bank: 'revolut', amount: 10, concept: 'Cafetería' })
+  await arrive({ type: 'income', amount: 10, concept: 'DEVOLUCION TIENDA' })
+  const { list, data } = await read('2026-02-12')
+  expect(list).toEqual([
+    ['2026-02-10', 'expense', 10, 'Cafetería'],
+    ['2026-02-10', 'income', 10, 'DEVOLUCION TIENDA'],
+    ['2026-02-10', 'income', 50, 'Payment from Luis']
+  ])
+  expect(
+    uncountedMovements(data, '2026-02-12')
+      .map(({ name }) => name)
+      .sort()
+  ).toEqual([
+    'Traspaso a Cajamar',
+    'Traspaso a Revolut',
+    'Traspaso desde Cajamar',
+    'Traspaso desde Revolut'
+  ])
+  expect(revolutTransfers(data, '2026-02')).toEqual({ sent: 50, returned: 20 })
+})
+
+test('un traspaso deja de sumar cuando llega el otro lado, y lo siguiente no se ignora solo', async () => {
+  const concept = 'Payment from PRUEBA GARCIA'
+  await arrive({ bank: 'revolut', type: 'income', amount: 40, concept })
+  expect((await read('2026-02-12')).list).toHaveLength(1)
+  await arrive({ amount: 40, concept: 'TRANSFERENCIA REVOLUT', date: '2026-02-09' })
+  expect((await read('2026-02-12')).list).toEqual([])
+  await arrive({ bank: 'revolut', type: 'income', amount: 15, concept })
+  expect((await read('2026-02-12')).list).toEqual([['2026-02-10', 'income', 15, concept]])
+})
+
+test('lo que se paga con Revolut se une a sus suscripciones, no a las del otro banco', async () => {
+  await subscribe()
+  await subscribe({ name: 'Música', account: 'revolut' })
+  await arrive({ bank: 'revolut', amount: 15, concept: 'Tienda' })
+  const { data } = await read('2026-02-12')
+  const linked = data.transactions.find(({ id }) => id === data.movements[0]!.linkedTo)
+  expect(linked?.concept).toBe('Música')
 })

@@ -1,8 +1,10 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { BANKS } from '@shared/bank'
 import { isRepeated, plannedCharges, plannedRepeats, type Repeated } from '@shared/charges'
 import { localDate } from '@shared/event-dates'
+import { accountOf } from '@shared/forecast'
 import {
   ACCOUNT_LABELS,
   addMonths,
@@ -23,22 +25,32 @@ import { TransactionDialog } from './TransactionDialog'
 import { TransferHint } from './TransferHint'
 import { YearAmountsDialog } from './YearAmountsDialog'
 
+/** Las cuentas por las que se filtra; lo demás es lo apuntado a mano o pagado de otra forma. */
+const FILTERS = [
+  ...Object.values(BANKS).map(({ label, account }) => ({ label, account: account as string })),
+  { label: 'Otros', account: 'others' }
+]
+const filterOf = ({ account }: MovementRow): string =>
+  FILTERS.find((item) => item.account === account)?.account ?? 'others'
+
 export function TransactionsPage() {
   const { transactions, subscriptions, movements } = useMoney()
   const [params] = useSearchParams()
   const [month, setMonth] = useState(() => params.get('mes') ?? localDate().slice(0, 7))
+  const [filter, setFilter] = useState<string | null>(null)
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [adding, setAdding] = useState<TransactionType | null>(null)
   const [repeated, setRepeated] = useState<Repeated | null>(null)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [movement, setMovement] = useState<BankMovement | null>(null)
 
-  const planned: MovementRow[] = [
+  const allPlanned: MovementRow[] = [
     ...subscriptions.flatMap((item) =>
       plannedCharges(item, month).map((charge) => ({
         ...charge,
         id: charge.source!,
         entity: ACCOUNT_LABELS[item.account],
+        account: item.account,
         notes: ['Previsto'],
         counts: true,
         open: () => setSubscription(item)
@@ -49,18 +61,25 @@ export function TransactionsPage() {
         ...repeat,
         id: `${item.id}:${repeat.date}`,
         entity: undefined,
+        account: accountOf(item, { movements }),
         notes: ['Previsto'],
         counts: true,
         open: () => setRepeated(item)
       }))
     )
   ]
+  const recorded = movementRows(
+    { transactions, subscriptions, movements },
+    { transaction: setEditing, movement: setMovement }
+  )
+  // De todos los meses, para que los botones no cambien al pasar de uno a otro.
+  const used = new Set([...allPlanned, ...recorded].map(filterOf))
+  const filters = FILTERS.filter(({ account }) => used.has(account) || account === filter)
+  const isShown = (row: MovementRow) => filter === null || filterOf(row) === filter
+  const planned = allPlanned.filter(isShown)
   const rows = [
     ...planned,
-    ...movementRows(
-      { transactions, subscriptions, movements },
-      { transaction: setEditing, movement: setMovement }
-    ).filter(({ date }) => date.startsWith(month))
+    ...recorded.filter((row) => row.date.startsWith(month) && isShown(row))
   ].sort((a, b) => b.date.localeCompare(a.date))
   // Solo lo que se apuntó al llegar: un cobro unido a una suscripción no puede ser otra cosa.
   const fromBank = editing?.source?.startsWith('bank:') ? movements.find(({ linkedTo }) => linkedTo === editing.id)
@@ -99,6 +118,21 @@ export function TransactionsPage() {
         </button>
       </div>
 
+      {filters.length > 1 && (
+        <div className="filters" role="group" aria-label="Filtrar por cuenta">
+          {[{ label: 'Todas', account: null }, ...filters].map(({ label, account }) => (
+            <button
+              key={label}
+              className="secondary"
+              aria-pressed={filter === account}
+              onClick={() => setFilter(account)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <dl className="money-totals">
         <div>
           <dt>Ingresos</dt>
@@ -120,10 +154,13 @@ export function TransactionsPage() {
         </p>
       )}
 
-      <TransferHint month={month} />
+      {filter === null && <TransferHint month={month} />}
 
       {rows.length === 0 ? (
-        <p className="hint">No hay movimientos en {monthName(month)}.</p>
+        <p className="hint">
+          No hay movimientos en {monthName(month)}
+          {filter !== null && ' con este filtro'}.
+        </p>
       ) : (
         <MovementList rows={rows} />
       )}

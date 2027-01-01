@@ -1,6 +1,7 @@
 import { Landmark, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { BANKS, totalBalance, type BankId } from '@shared/bank'
+import { bankAccount, BANKS, type BankId } from '@shared/bank'
+import { expectedBalance, type Upcoming } from '@shared/forecast'
 import { daysBetween, formatMoney } from '@shared/money'
 import { formatDate } from '@shared/fields'
 import { localDate } from '@shared/event-dates'
@@ -15,8 +16,8 @@ const WARN_DAYS = 10
 const formatMoment = (moment: string): string =>
   new Date(moment).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
 
-/** Saldo total y conexión con los bancos. */
-export function BankPanel({ banks }: { banks: Banks }) {
+/** El saldo de cada cuenta, sin sumarlos, y la conexión con los bancos. */
+export function BankPanel({ banks, upcoming }: { banks: Banks; upcoming: Upcoming[] }) {
   const { status, refresh } = banks
   const { reload } = useMoney()
   const [connecting, setConnecting] = useState<BankId | null>(null)
@@ -27,7 +28,8 @@ export function BankPanel({ banks }: { banks: Banks }) {
     setBusy(true)
     setFailure('')
     try {
-      await readBanks(true)
+      const { failure: partial } = await readBanks(true)
+      if (partial) setFailure(partial)
       await reload()
     } catch (error) {
       console.error(error)
@@ -45,59 +47,76 @@ export function BankPanel({ banks }: { banks: Banks }) {
   return (
     <section className="bank" aria-label="Saldo y bancos">
       {status.connections.length > 0 && (
-        <div className="balance">
-          <p>Saldo total en cuenta</p>
-          {banks.balance === null ? (
-            <p className="hint">
-              {status.connections.some(({ expired }) => expired)
-                ? 'Renueva el permiso del banco para volver a verlo.'
-                : 'Aún no se ha leído. Pulsa «Actualizar».'}
-            </p>
-          ) : (
-            <strong className={banks.balance < 0 ? 'negative' : undefined}>
-              {formatMoney(banks.balance)}
-            </strong>
-          )}
-        </div>
+        <ul className="balances">
+          {status.connections.flatMap(({ bank, accounts, syncedAt, expired, validUntil }) => {
+            const days = daysBetween(localDate(), localDate(new Date(validUntil)))
+            return accounts.map(({ ending, balance }, index) => {
+              // Si hay varias en el mismo banco, no se sabe en cuál caerá lo previsto.
+              const expected =
+                balance === null || accounts.length > 1
+                  ? null
+                  : expectedBalance(balance, upcoming, bankAccount(bank))
+              return (
+                <li className="balance" key={`${bank}-${index}`}>
+                  <p>
+                    {BANKS[bank].label} {ending && <small>···{ending}</small>}
+                  </p>
+                  {expired || balance === null ? (
+                    <p className="hint">
+                      {expired
+                        ? 'El permiso ha caducado. Renuévalo para volver a ver el saldo.'
+                        : syncedAt
+                          ? 'El banco no ha dado el saldo.'
+                          : 'Aún no se ha leído. Pulsa «Actualizar».'}
+                    </p>
+                  ) : (
+                    <>
+                      <strong className={balance < 0 ? 'negative' : undefined}>
+                        {formatMoney(balance)}
+                      </strong>
+                      {expected !== null && (
+                        <p>
+                          A fin de mes, unos{' '}
+                          <b className={expected < 0 ? 'negative' : undefined}>{formatMoney(expected)}</b>
+                        </p>
+                      )}
+                    </>
+                  )}
+                  <footer>
+                    <span className="hint">
+                      {!expired &&
+                        (days <= WARN_DAYS
+                          ? `El permiso caduca el ${formatDate(localDate(new Date(validUntil)))}`
+                          : syncedAt && `Actualizado el ${formatMoment(syncedAt)}`)}
+                    </span>
+                    {index === 0 && (
+                      <button
+                        className="secondary"
+                        aria-label={`${expired || days <= WARN_DAYS ? 'Renovar permiso' : 'Gestionar'}: ${BANKS[bank].label}`}
+                        disabled={busy}
+                        onClick={() => setConnecting(bank)}
+                      >
+                        {expired || days <= WARN_DAYS ? 'Renovar permiso' : 'Gestionar'}
+                      </button>
+                    )}
+                  </footer>
+                </li>
+              )
+            })
+          })}
+        </ul>
       )}
-      {status.connections.map(({ bank, accounts, syncedAt, expired, validUntil }) => {
-        const days = daysBetween(localDate(), localDate(new Date(validUntil)))
-        // Con un solo banco ya es el total.
-        const balance =
-          expired || status.connections.length < 2 ? null : totalBalance(accounts)
-        return (
-          <div className="bank-row" key={bank}>
-            <Landmark size={18} aria-hidden />
-            <p>
-              <strong>{BANKS[bank].label}</strong>{' '}
-              <span className="hint">
-                {accounts.map(({ ending }) => ending && `···${ending}`).join(', ')}
-                {' · '}
-                {expired
-                  ? 'El permiso ha caducado'
-                  : days <= WARN_DAYS
-                    ? `El permiso caduca el ${formatDate(localDate(new Date(validUntil)))}`
-                    : syncedAt
-                      ? `Actualizado el ${formatMoment(syncedAt)}`
-                      : 'Sin leer todavía'}
-              </span>
-            </p>
-            {balance !== null && (
-              <p className="bank-balance">
-                <span className="hint">Saldo</span> <strong>{formatMoney(balance)}</strong>
-              </p>
-            )}
-            {!expired && (
-              <button className="secondary" disabled={busy} onClick={() => void read()}>
-                <RefreshCw size={16} aria-hidden /> {busy ? 'Leyendo…' : 'Actualizar'}
-              </button>
-            )}
-            <button className="secondary" disabled={busy} onClick={() => setConnecting(bank)}>
-              {expired || days <= WARN_DAYS ? 'Renovar permiso' : 'Gestionar'}
-            </button>
-          </div>
-        )
-      })}
+      {status.connections.some(({ expired }) => !expired) && (
+        <p className="hint bank-foot">
+          <span>
+            La estimación parte del saldo de hoy y cuenta solo lo previsto en esa cuenta, no los gastos
+            del día a día.
+          </span>
+          <button className="secondary" disabled={busy} onClick={() => void read()}>
+            <RefreshCw size={16} aria-hidden /> {busy ? 'Leyendo…' : 'Actualizar'}
+          </button>
+        </p>
+      )}
       {missing.map((id) => (
         <div className="bank-row" key={id}>
           <Landmark size={18} aria-hidden />

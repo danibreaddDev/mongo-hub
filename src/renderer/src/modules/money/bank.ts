@@ -28,18 +28,19 @@ export const BANK_READ = 'bank-read'
 let last: Promise<unknown> = Promise.resolve()
 
 /**
- * Lee los bancos y guarda los movimientos nuevos. Devuelve cuántos son. Sin forzar, solo consulta
+ * Lee los bancos y guarda los movimientos nuevos. Devuelve cuántos son y lo que ha fallado. Sin forzar, solo consulta
  * los que lleven horas sin leerse. De una en una, para no guardar dos veces lo mismo.
  */
-export function readBanks(force = false): Promise<number> {
+export function readBanks(force = false): Promise<{ added: number; failure: string | null }> {
   const next = last.then(async () => {
-    const found = await bankReader.read(force)
-    if (found.length === 0) return 0
+    const { movements, failure } = await bankReader.read(force)
+    if (failure) console.warn(failure)
+    if (movements.length === 0) return { added: 0, failure }
     const saved = await moneyRepository.bankMovements.list()
     const known = new Set(saved.map(({ reference }) => reference))
-    const added = found.filter(({ reference }) => !known.has(reference))
+    const added = movements.filter(({ reference }) => !known.has(reference))
     for (const movement of added) await moneyRepository.bankMovements.create(movement)
-    return added.length
+    return { added: added.length, failure }
   })
   last = next.catch(() => {}).then(() => window.dispatchEvent(new Event(BANK_READ)))
   return next

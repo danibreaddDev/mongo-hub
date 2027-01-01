@@ -1,5 +1,6 @@
-import { bankLabel } from '@shared/bank'
+import { bankAccount, bankLabel } from '@shared/bank'
 import {
+  IGNORED,
   initials,
   readableConcept,
   uncountedMovements,
@@ -11,6 +12,7 @@ import { localDate, shiftDay } from '@shared/event-dates'
 import {
   ACCOUNT_LABELS,
   formatMoney,
+  type Account,
   type BankMovement,
   type Transaction,
   type TransactionType
@@ -24,10 +26,14 @@ export interface MovementRow {
   amount: number
   concept: string
   entity: string | undefined
+  /** La cuenta por la que pasa; sin ella, se apuntó a mano. */
+  account: Account | undefined
   /** Lo que haya que saber, además del día y la entidad. */
   notes?: (string | false)[]
   /** Si suma en los totales. */
   counts: boolean
+  /** Entre cuentas propias: no es un ingreso ni un gasto. */
+  transfer?: boolean
   open: () => void
 }
 
@@ -51,15 +57,18 @@ export function movementRows(
   )
   const unpaid = pendingShares(subscriptions)
   const linked = new Map(movements.map((item) => [item.linkedTo, item]))
-  const accounts = new Map(subscriptions.map(({ id, account }) => [id, ACCOUNT_LABELS[account]]))
+  const accounts = new Map(subscriptions.map(({ id, account }) => [id, account]))
 
   /** El banco del que se ha leído; si no, la cuenta de la suscripción o que se apuntó a mano. */
-  const entityOf = ({ id, source }: Transaction): string | undefined => {
+  const originOf = ({ id, source }: Transaction): Pick<MovementRow, 'entity' | 'account'> => {
     const own = linked.get(id) ?? linked.get(source)
-    if (own) return bankLabel(own.bank)
+    if (own) return { entity: bankLabel(own.bank), account: bankAccount(own.bank) }
     const [kind, subscription = ''] = source?.split(':') ?? []
-    if (kind === 'charge') return accounts.get(subscription)
-    return kind === 'share' ? undefined : 'A mano'
+    const account = accounts.get(subscription)
+    if (kind === 'charge') return { entity: account && ACCOUNT_LABELS[account], account }
+    // La parte de cada persona va con el cobro que comparte.
+    if (kind === 'share') return { entity: undefined, account }
+    return { entity: 'A mano', account: undefined }
   }
 
   return [
@@ -68,7 +77,7 @@ export function movementRows(
       const debt = owed.get(item.id) ?? 0
       return {
         ...item,
-        entity: entityOf(item),
+        ...originOf(item),
         notes: [
           pending > 0 && `Falta que te pague ${formatMoney(pending)}`,
           debt > 0 && `${item.debtor} te debe ${formatMoney(debt)}`
@@ -82,12 +91,21 @@ export function movementRows(
         ...movement,
         concept: name ?? movement.concept,
         entity: bankLabel(movement.bank),
+        account: bankAccount(movement.bank),
+        transfer: movement.linkedTo === IGNORED,
         notes: [reason],
         counts: false,
         open: () => open.movement(movement)
       })
     )
   ]
+}
+
+const TAGS = { income: 'Ingreso', expense: 'Gasto', transfer: 'Traspaso' }
+
+function MovementTag({ type, transfer }: MovementRow) {
+  const kind = transfer ? 'transfer' : type
+  return <span className={`tag ${kind}`}>{TAGS[kind]}</span>
 }
 
 export function MovementList({ rows }: { rows: MovementRow[] }) {
@@ -105,6 +123,7 @@ export function MovementList({ rows }: { rows: MovementRow[] }) {
                 {[dayText(row.date), row.entity, ...(row.notes ?? [])].filter(Boolean).join(' · ')}
               </small>
             </span>
+            <MovementTag {...row} />
             <b className={row.type}>
               {row.type === 'income' ? '+' : '−'}
               {formatMoney(row.amount)}

@@ -20,6 +20,7 @@ export function BankDialog({ bank, status, onConnected, onChange, onClose }: Ban
   const dialog = useRef<HTMLDialogElement>(null)
   const { label } = BANKS[bank]
   const connected = status.connections.some((item) => item.bank === bank)
+  const alone = status.connections.length < 2
   const [step, setStep] = useState<'setup' | 'open' | 'finish'>(
     status.configured ? 'open' : 'setup'
   )
@@ -102,10 +103,18 @@ export function BankDialog({ bank, status, onConnected, onChange, onClose }: Ban
             </>
           )}
           {step === 'open' && (
-            <p className="wide">
-              Se abrirá el navegador. Entra en {label} y da permiso para consultar tu cuenta.
-              {connected && ' Hazlo también para renovar un permiso que esté a punto de caducar.'}
-            </p>
+            <>
+              {status.configured && !connected && (
+                <p className="wide">
+                  Antes, entra en enablebanking.com y enlaza tu cuenta de {label} en la misma
+                  aplicación. Sirve la clave que ya tienes.
+                </p>
+              )}
+              <p className="wide">
+                Se abrirá el navegador. Entra en {label} y da permiso para consultar tu cuenta.
+                {connected && ' Hazlo también para renovar un permiso que esté a punto de caducar.'}
+              </p>
+            </>
           )}
           {step === 'finish' && (
             <>
@@ -142,8 +151,8 @@ export function BankDialog({ bank, status, onConnected, onChange, onClose }: Ban
         {confirming ? (
           <footer>
             <p>
-              ¿Desconectar {label}? Se borran el permiso y la clave de este equipo. Lo ya apuntado se
-              queda.
+              ¿Desconectar {label}? Se {alone ? 'borran el permiso y la clave' : 'borra el permiso'} de
+              este equipo. Lo ya apuntado se queda.
             </p>
             <button type="button" autoFocus disabled={busy} onClick={() => setConfirming(false)}>
               Conservar

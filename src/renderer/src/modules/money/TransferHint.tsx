@@ -4,7 +4,7 @@ import { useMoney } from './MoneyLayout'
 
 /** Lo que se ha movido con Revolut en un mes, que no suma en los totales. */
 export function TransferHint({ month }: { month: string }) {
-  const { sent, returned } = revolutTransfers(useMoney().movements, month)
+  const { sent, returned } = revolutTransfers(useMoney(), month)
   const parts = [
     sent > 0 && `${formatMoney(sent)} enviados`,
     returned > 0 && `${formatMoney(returned)} recibidos`

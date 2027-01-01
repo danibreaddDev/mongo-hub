@@ -58,7 +58,7 @@ export function MoneyLayout() {
     void reload()
     // El banco tarda más: se ve lo guardado y se añade lo nuevo al llegar.
     readBanks()
-      .then((added) => (added > 0 ? reload() : undefined))
+      .then(({ added }) => (added > 0 ? reload() : undefined))
       .catch(console.error)
   }, [reload])
 

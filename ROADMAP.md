@@ -98,7 +98,8 @@ y con qué frecuencia lo voy a usar.
 - [ ] Conectar la cuenta real de Cajamar y revisar cómo llegan los conceptos
 - [x] Límites de gasto al mes por categoría, con el ahorro que dejan
 - [x] Ejecutar en Supabase la migración `20270101110000_budgets.sql`
-- [ ] Conectar Revolut como segundo banco
+- [x] Revolut como segundo banco, con los traspasos entre cuentas propias emparejados
+- [ ] Conectar la cuenta real de Revolut y revisar cómo llegan los conceptos
 - [ ] App para Android que apunte como gasto los pagos de Google Wallet, leyendo sus notificaciones
 - [ ] Página de inicio con lo importante de cada módulo
 
@@ -192,3 +193,8 @@ y con qué frecuencia lo voy a usar.
 | 2027-01-01 | Lo que nombra a Revolut en otro banco es un traspaso: se ve, con su total del mes, pero no suma | El dinero sigue siendo propio, y las suscripciones pagadas con Revolut ya se cuentan; si no lo es, se cambia al pulsarlo |
 | 2027-01-01 | Los límites cuentan el gasto propio: lo previsto suma y lo que pagan los demás resta | Es lo que se puede recortar de verdad |
 | 2027-01-01 | La categoría de los gastos del banco se deduce al leerlos y no se guarda | Al corregir uno cambian todos los del mismo nombre, también los antiguos |
+| 2027-01-01 | Un traspaso entre Cajamar y Revolut se empareja por importe y fecha, si nombra a Revolut o a la misma persona | Con los dos bancos conectados llega dos veces; con menos pistas se escondería un gasto real |
+| 2027-01-01 | Si un banco falla al leer, los demás se leen y se guardan igual | El fallo de uno no debe perder los movimientos del otro |
+| 2027-01-01 | De Revolut solo se leen las cuentas en euros | La app no lleva otras monedas y su saldo dejaría el total sin calcular |
+| 2027-01-01 | Cada cuenta tiene su tarjeta con el saldo y su estimación a fin de mes, sin sumarlos | Interesa saber cuánto hay en cada sitio; lo que se repite se espera donde llegó la última vez |
+| 2027-01-01 | Movimientos se filtra por cuenta y los totales son los de lo que se ve | Sirve para compararlo con la app de cada banco |
