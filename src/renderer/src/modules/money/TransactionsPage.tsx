@@ -9,14 +9,11 @@ import {
   type Repeated
 } from '@shared/charges'
 import { bankLabel } from '@shared/bank'
-import { uncountedMovements } from '@shared/bank-movements'
-import { localDate } from '@shared/event-dates'
+import { initials, readableConcept, uncountedMovements } from '@shared/bank-movements'
+import { localDate, shiftDay } from '@shared/event-dates'
 import { expenseDebts } from '@shared/debts'
-import { formatDate } from '@shared/fields'
 import {
   ACCOUNT_LABELS,
-  BILLING_CYCLES,
-  TRANSACTION_TYPE_LABELS,
   addMonths,
   formatMoney,
   totalsOf,
@@ -34,19 +31,26 @@ import { SubscriptionDialog } from './SubscriptionDialog'
 import { TransactionDialog } from './TransactionDialog'
 import { YearAmountsDialog } from './YearAmountsDialog'
 
-/** Una fila de la tabla: un movimiento apuntado, previsto o del banco. */
+/** «Hoy», «Ayer» o el día, que el mes y el año ya se ven arriba. */
+function dayText(date: string): string {
+  const today = localDate()
+  if (date === today) return 'Hoy'
+  if (date === shiftDay(today, -1)) return 'Ayer'
+  return new Date(`${date}T00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+}
+
+/** Una fila de la lista: un movimiento apuntado, previsto o del banco. */
 interface Row {
   id: string
   date: string
   type: TransactionType
   amount: number
   concept: string
-  entity: string
-  details: (string | false | null | undefined)[]
+  entity: string | undefined
+  /** Lo que haya que saber, además del día y la entidad. */
+  notes?: (string | false)[]
   /** Si suma en los totales. */
   counts: boolean
-  /** Si falta decir qué es. */
-  undecided?: boolean
   open: () => void
 }
 
@@ -86,11 +90,11 @@ export function TransactionsPage() {
   const accounts = new Map(subscriptions.map(({ id, account }) => [id, ACCOUNT_LABELS[account]]))
 
   /** El banco del que se ha leído; si no, la cuenta de la suscripción o que se apuntó a mano. */
-  const entityOf = (source: string | null, bank?: string): string => {
+  const entityOf = (source: string | null, bank?: string): string | undefined => {
     if (bank) return bankLabel(bank)
     const [kind, id = ''] = source?.split(':') ?? []
-    if (kind === 'charge') return accounts.get(id) ?? '—'
-    return kind === 'share' ? '—' : 'A mano'
+    if (kind === 'charge') return accounts.get(id)
+    return kind === 'share' ? undefined : 'A mano'
   }
 
   const recorded = transactions.filter(({ date }) => date.startsWith(month))
@@ -98,7 +102,7 @@ export function TransactionsPage() {
     ...planned.map((item) => ({
       ...item,
       entity: entityOf(item.source),
-      details: ['Previsto', item.category, item.repeat && BILLING_CYCLES[item.repeat].label],
+      notes: ['Previsto'],
       counts: true
     })),
     ...recorded.map((item): Row => {
@@ -108,10 +112,7 @@ export function TransactionsPage() {
       return {
         ...item,
         entity: entityOf(item.source, own?.bank),
-        details: [
-          own && own.concept !== item.concept && own.concept,
-          item.category,
-          item.repeat && BILLING_CYCLES[item.repeat].label,
+        notes: [
           pending > 0 && `Falta que te pague ${formatMoney(pending)}`,
           debt > 0 && `${item.debtor} te debe ${formatMoney(debt)}`
         ],
@@ -122,16 +123,17 @@ export function TransactionsPage() {
     ...uncountedMovements({ transactions, subscriptions, movements })
       .filter((item) => item.movement.date.startsWith(month))
       .map(
-        ({ movement: item, reason, undecided }): Row => ({
+        ({ movement: item, reason }): Row => ({
           ...item,
           entity: bankLabel(item.bank),
-          details: [reason],
+          notes: [reason],
           counts: false,
-          undecided,
           open: () => setMovement(item)
         })
       )
   ].sort((a, b) => b.date.localeCompare(a.date))
+  // Solo lo que se apuntó al llegar: un cobro unido a una suscripción no puede ser otra cosa.
+  const fromBank = editing?.source?.startsWith('bank:') ? linked.get(editing.id) : undefined
   const { income, expense, balance } = totalsOf(rows.filter(({ counts }) => counts))
 
   return (
@@ -192,36 +194,27 @@ export function TransactionsPage() {
       {rows.length === 0 ? (
         <p className="hint">No hay movimientos en {monthName(month)}.</p>
       ) : (
-        <table className="year-table movements">
-          <thead>
-            <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Movimiento</th>
-              <th scope="col">Entidad</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Importe</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className={row.counts ? undefined : 'uncounted'} onClick={row.open}>
-                <td>{formatDate(row.date)}</td>
-                <th scope="row">
-                  <button>{row.concept}</button>
-                  <small className={row.undecided ? 'undecided' : undefined}>
-                    {row.details.filter(Boolean).join(' · ')}
+        <ul className="movements">
+          {rows.map((row) => (
+            <li key={row.id}>
+              <button className={row.counts ? undefined : 'uncounted'} onClick={row.open}>
+                <span className="avatar" aria-hidden>
+                  {initials(row.concept)}
+                </span>
+                <span className="name">
+                  <strong>{readableConcept(row.concept)}</strong>
+                  <small>
+                    {[dayText(row.date), row.entity, ...(row.notes ?? [])].filter(Boolean).join(' · ')}
                   </small>
-                </th>
-                <td>{row.entity}</td>
-                <td>{TRANSACTION_TYPE_LABELS[row.type]}</td>
-                <td className={row.type}>
+                </span>
+                <b className={row.type}>
                   {row.type === 'income' ? '+' : '−'}
                   {formatMoney(row.amount)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </b>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       {subscription && (
@@ -241,6 +234,13 @@ export function TransactionsPage() {
         <TransactionDialog
           transaction={editing ?? undefined}
           type={adding ?? undefined}
+          onReclassify={
+            fromBank &&
+            (() => {
+              setEditing(null)
+              setMovement(fromBank)
+            })
+          }
           onClose={() => {
             setEditing(null)
             setAdding(null)

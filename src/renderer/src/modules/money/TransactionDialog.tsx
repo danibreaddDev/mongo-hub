@@ -36,12 +36,15 @@ const REPEAT_LABELS = {
 interface TransactionDialogProps {
   transaction?: Transaction
   type?: TransactionType
+  /** Para los que llegan del banco: decir que son otra cosa, como un traspaso. */
+  onReclassify?: () => void
   onClose: () => void
 }
 
 export function TransactionDialog({
   transaction,
   type = 'expense',
+  onReclassify,
   onClose
 }: TransactionDialogProps) {
   const { transactions, subscriptions, reload } = useMoney()
@@ -177,6 +180,13 @@ export function TransactionDialog({
               Es su parte de una suscripción compartida. Para quitarla, cambia las personas de la
               suscripción o borra el gasto de ese cobro.
             </p>
+          )}
+          {onReclassify && (
+            <button type="button" className="secondary wide" onClick={onReclassify}>
+              {transaction?.type === 'income'
+                ? 'Es un traspaso o el pago de una deuda'
+                : 'Es un traspaso entre mis cuentas'}
+            </button>
           )}
           <NotesField label="Notas" name="notes" value={transaction?.notes} errors={errors} wide />
         </>

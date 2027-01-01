@@ -113,8 +113,10 @@ Se lee al abrir la app y cada 6 o 7 horas, porque los bancos limitan las consult
 
 - se une al cobro de una suscripción, a la nómina o a lo apuntado a mano si coincide, sin contarlo otra vez;
 - salda la deuda si es el pago de una persona que aparece en el concepto;
-- sale en la lista sin sumar si no está claro, como un traspaso, hasta que se diga qué es; se recuerda;
 - si no, se apunta como ingreso o gasto.
+
+Nada se queda por revisar. Si uno es un traspaso entre cuentas propias o el pago de una deuda, se cambia
+al pulsarlo, y los siguientes traspasos con el mismo concepto dejan de sumar solos.
 
 Los pagos pendientes entran cuando el banco los contabiliza, y solo los que son en euros.
 

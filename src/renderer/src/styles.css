@@ -8,6 +8,7 @@
   --accent: light-dark(#0b5f73, #7fd0e0);
   --on-accent: light-dark(#ffffff, #0c1f24);
   --danger: light-dark(#a92b22, #ff9c92);
+  --income: light-dark(#1a7a3c, #63d48c);
   /* Ingresos y gastos en los gráficos: se distinguen también con daltonismo. */
   --chart-income: light-dark(#007fa8, #2f9db5);
   --chart-expense: light-dark(#c2571f, #d9703a);
@@ -1342,50 +1343,65 @@ main > .page-header + section {
 
 /* Una fila por movimiento */
 .movements {
-  margin-top: 16px;
-}
-.year-table.movements :is(th, td) {
-  padding-inline: 10px;
-  text-align: left;
-}
-.year-table.movements :is(th, td):last-child {
-  text-align: right;
-}
-.movements td {
-  white-space: nowrap;
-}
-.movements tbody tr {
-  cursor: pointer;
-}
-.movements tbody tr:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-.movements tbody th {
-  width: 100%;
-  overflow-wrap: anywhere;
+  max-width: 680px;
+  margin-top: 20px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--surface);
 }
 .movements button {
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
   border: 0;
+  border-radius: 14px;
   background: none;
-  font-weight: 600;
   text-align: left;
 }
-.movements small {
-  display: block;
+.movements button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.movements .avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--muted);
-  font-weight: 400;
+  font-size: 0.87rem;
+  font-weight: 600;
 }
-.movements small.undecided {
-  color: var(--accent);
+.movements .name {
+  flex: 1;
+  min-width: 0;
 }
-.movements td:last-child {
-  font-weight: 700;
+.movements :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.movements td.income {
-  color: var(--accent);
+.movements strong {
+  font-weight: 550;
 }
-.movements .uncounted :is(button, td) {
+.movements small {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.movements b {
+  font-size: 1.07rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.movements .income {
+  color: var(--income);
+}
+.movements .uncounted :is(strong, b) {
   color: var(--muted);
 }
 

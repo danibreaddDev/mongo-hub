@@ -50,8 +50,6 @@ export type Resolution =
   | { kind: 'ignore' }
   /** Su cobro está previsto para dentro de unos días: se unirá entonces. */
   | { kind: 'wait'; concept: string; date: string }
-  /** No está claro: lo decide la persona. */
-  | { kind: 'review' }
 
 const words = (text: string): string[] =>
   text
@@ -73,8 +71,6 @@ const conceptKey = (concept: string): string =>
   words(concept)
     .filter((word) => !/\d/.test(word))
     .join(' ')
-
-const OWN_TRANSFER = /\b(traspaso|revolut)\b/i
 
 const isNear = (a: string, b: string, days: number): boolean => Math.abs(daysBetween(a, b)) <= days
 
@@ -224,15 +220,13 @@ export function suggest(
       )
     if (paid) return { kind: 'paid', paymentId: paid.id! }
 
-    const debts = debtChoices({ transactions, subscriptions }, today)
-    const named = debts.filter(({ name }) => mentions(concept, name))
-    const exact = (list: DebtChoice[]) => list.filter((item) => item.amounts.includes(amount))
-    const [only, another] = exact(named)
-    if (only && !another) return only.resolve(amount)
-    if (named.length > 0 || exact(debts).length > 0) return { kind: 'review' }
+    // Solo si lo dice el concepto: un importe igual no basta para dar por pagada una deuda.
+    const debt = debtChoices({ transactions, subscriptions }, today).find(
+      ({ name, amounts }) => amounts.includes(amount) && mentions(concept, name)
+    )
+    if (debt) return debt.resolve(amount)
   }
 
-  if (!previous && OWN_TRANSFER.test(concept)) return { kind: 'review' }
   const category = transactions.find(({ id }) => id === previous?.linkedTo)?.category ?? null
   return { kind: 'new', category }
 }
@@ -377,6 +371,15 @@ export async function resolveMovement(
     linkedTo
   })
   movements[movements.findIndex(({ id }) => id === movement.id)] = updated
+
+  // Si antes se había apuntado solo como otra cosa, deja de contar.
+  const before = transactions.findIndex(
+    ({ id, source }) => id === movement.linkedTo && source === `bank:${movement.reference}`
+  )
+  if (before >= 0 && linkedTo !== movement.linkedTo) {
+    await repository.transactions.remove(movement.linkedTo!)
+    transactions.splice(before, 1)
+  }
 }
 
 /** Lee los datos, apunta lo que toque y une lo que haya llegado del banco. */
@@ -407,8 +410,6 @@ export interface UncountedMovement {
   movement: BankMovement
   /** Por qué no suma en los totales. */
   reason: string
-  /** Si falta que la persona diga qué es. */
-  undecided: boolean
 }
 
 /** Movimientos del banco que no suman por sí mismos, con el motivo, para que ninguno quede oculto. */
@@ -416,23 +417,49 @@ export function uncountedMovements(data: BankData, today = localDate()): Uncount
   const sources = new Set(data.transactions.map(({ source }) => source))
   return data.movements.flatMap((movement): UncountedMovement[] => {
     const { linkedTo } = movement
-    if (linkedTo === IGNORED) {
-      return [{ movement, reason: 'Traspaso entre tus cuentas: no suma', undecided: false }]
-    }
+    if (linkedTo === IGNORED) return [{ movement, reason: 'Traspaso, no suma' }]
     if (linkedTo?.startsWith('payment:')) {
       // Si tiene su propio ingreso, ya sale con él.
-      if (sources.has(linkedTo)) return []
-      const reason = 'Pago de una suscripción compartida: ya está sumado'
-      return [{ movement, reason, undecided: false }]
+      return sources.has(linkedTo) ? [] : [{ movement, reason: 'Pago de suscripción, ya sumado' }]
     }
     if (linkedTo) return []
     const resolution = suggest(movement, data, today)
-    if (resolution.kind === 'wait') {
-      const reason = `Es el cobro previsto de ${resolution.concept}: se unirá a él`
-      return [{ movement, reason, undecided: false }]
-    }
-    return [{ movement, reason: 'Aún no suma: pulsa para decir qué es', undecided: true }]
+    const reason =
+      resolution.kind === 'wait' ? `Ya previsto en ${resolution.concept}` : 'Aún sin apuntar'
+    return [{ movement, reason }]
   })
+}
+
+const LINKING_WORDS = new Set(['a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'por', 'y'])
+
+/** Concepto fácil de leer: los bancos lo mandan en mayúsculas. */
+export function readableConcept(concept: string): string {
+  if (concept !== concept.toUpperCase()) return concept
+  return concept
+    .split(/\s+/)
+    .map((word, index) => {
+      if (/\d/.test(word)) return word
+      const lower = word.toLowerCase()
+      if (index > 0 && LINKING_WORDS.has(lower)) return lower
+      return lower.replace(/\p{L}/u, (letter) => letter.toUpperCase())
+    })
+    .join(' ')
+}
+
+const GENERIC_WORDS = new Set([
+  ...LINKING_WORDS,
+  ...['abono', 'adeudo', 'bizum', 'compra', 'enviado', 'favor', 'pago', 'recibido', 'recibo'],
+  ...['tarjeta', 'transferencia']
+])
+
+/** Iniciales de quien paga o cobra, sin palabras como «bizum» o «compra». */
+export function initials(concept: string): string {
+  const all = concept.match(/\p{L}+/gu) ?? []
+  const own = all.filter((word) => !GENERIC_WORDS.has(word.toLowerCase()))
+  return (own.length > 0 ? own : all)
+    .slice(0, 2)
+    .map((word) => word[0]!.toUpperCase())
+    .join('')
 }
 
 /** Primer día que se lee al conectar un banco, si no se elige otro: el del mes. */

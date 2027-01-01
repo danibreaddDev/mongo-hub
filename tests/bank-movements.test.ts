@@ -1,4 +1,12 @@
-import { IGNORED, mentions, readMoney, resolveMovement, uncountedMovements } from '@shared/bank-movements'
+import {
+  IGNORED,
+  initials,
+  mentions,
+  readableConcept,
+  readMoney,
+  resolveMovement,
+  uncountedMovements
+} from '@shared/bank-movements'
 import {
   bankMovementSchema,
   subscriptionSchema,
@@ -78,10 +86,7 @@ const read = async (today: string) => {
     data,
     list: data.transactions
       .map(({ date, type, amount, concept }) => [date, type, amount, concept])
-      .sort(),
-    review: uncountedMovements(data, today)
-      .filter(({ undecided }) => undecided)
-      .map(({ movement }) => movement.concept)
+      .sort()
   }
 }
 
@@ -157,7 +162,7 @@ test('si el banco cobra antes de la fecha prevista, espera a que llegue', async 
   await arrive({ amount: 15, concept: 'PAGO 123', date: '2026-02-08' })
   const early = await read('2026-02-08')
   expect(early.list).toEqual([])
-  expect(early.review).toEqual([])
+  expect(uncountedMovements(early.data, '2026-02-08')).toHaveLength(1)
   expect((await read('2026-02-10')).list).toEqual([['2026-02-10', 'expense', 15, 'Series']])
 })
 
@@ -221,14 +226,25 @@ test('el pago de un gasto que te debían se une a él', async () => {
   ])
 })
 
-test('lo dudoso espera: un importe que alguien debe, otro importe o un traspaso', async () => {
-  await subscribe({ members: [person('Ana', { since: '2026-02-01' })] })
+test('traspasos y bizums entran solos, sin dar por pagada una deuda que no nombran', async () => {
+  const { id } = await subscribe({ members: [person('Ana', { since: '2026-02-01' })] })
   await arrive({ type: 'income', amount: 5, concept: 'BIZUM RECIBIDO' })
   await arrive({ type: 'income', amount: 3, concept: 'BIZUM DE ANA' })
   await arrive({ amount: 100, concept: 'TRASPASO A CUENTA' })
-  const { list, review } = await read('2026-02-12')
-  expect(list).toHaveLength(2)
-  expect(review.sort()).toEqual(['BIZUM DE ANA', 'BIZUM RECIBIDO', 'TRASPASO A CUENTA'])
+  await arrive({ amount: 50, concept: 'REVOLUT RECARGA' })
+  const { list, data } = await read('2026-02-12')
+  expect(list).toHaveLength(6)
+  expect(uncountedMovements(data, '2026-02-12')).toEqual([])
+  expect(data.subscriptions.find((item) => item.id === id)!.members[0]!.payments).toEqual([])
+})
+
+test('el concepto del banco se enseña legible, con las iniciales de quien es', () => {
+  expect(readableConcept('BIZUM DE ANA LÓPEZ')).toBe('Bizum de Ana López')
+  expect(readableConcept('RECIBO A1234 LUZ')).toBe('Recibo A1234 Luz')
+  expect(readableConcept('Cena en McDonald')).toBe('Cena en McDonald')
+  expect(initials('BIZUM DE ANA LÓPEZ')).toBe('AL')
+  expect(initials('Compra')).toBe('C')
+  expect(initials('1234')).toBe('')
 })
 
 test('recuerda lo que se decide con cada concepto', async () => {
@@ -238,7 +254,6 @@ test('recuerda lo que se decide con cada concepto', async () => {
   await arrive({ concept: 'REVOLUT 5678 RECARGA', amount: 50 })
   const next = await read('2026-02-12')
   expect(next.list).toEqual([])
-  expect(next.review).toEqual([])
   expect(next.data.movements.map(({ linkedTo }) => linkedTo)).toEqual([IGNORED, IGNORED])
 
   // Si se cambia de idea, vale la última decisión.
@@ -261,11 +276,13 @@ test('todo lo del banco se ve: sumado en la app o con el motivo por el que no su
   await arrive({ amount: 30, concept: 'GIMNASIO', date: '2026-02-12' })
   await arrive({ amount: 100, concept: 'TRASPASO' })
   const { data } = await read('2026-02-12')
+  const transfer = data.movements.find(({ concept }) => concept === 'TRASPASO')!
+  await resolveMovement(repository, data, transfer, { kind: 'ignore' })
   const uncounted = uncountedMovements(data, '2026-02-12')
   expect(uncounted.map(({ movement, reason }) => [movement.concept, reason]).sort()).toEqual([
-    ['BIZUM DE ANA', 'Pago de una suscripción compartida: ya está sumado'],
-    ['GIMNASIO', 'Es el cobro previsto de Gimnasio: se unirá a él'],
-    ['TRASPASO', 'Aún no suma: pulsa para decir qué es']
+    ['BIZUM DE ANA', 'Pago de suscripción, ya sumado'],
+    ['GIMNASIO', 'Ya previsto en Gimnasio'],
+    ['TRASPASO', 'Traspaso, no suma']
   ])
   const shown = new Set(data.transactions.map(({ id }) => id))
   const counted = data.movements.filter(({ linkedTo }) => shown.has(linkedTo ?? ''))

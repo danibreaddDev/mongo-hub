@@ -14,7 +14,7 @@ import { moneyRepository } from './repository'
 
 const schema = z.object({ choice: z.string(), category: optionalText() })
 
-/** Decide qué es un movimiento del banco que no se ha podido unir solo. */
+/** Cambia qué es un movimiento del banco. */
 export function BankMovementDialog({
   movement,
   onClose
@@ -27,6 +27,8 @@ export function BankMovementDialog({
   const debts = income ? debtChoices({ transactions, subscriptions }) : []
   const categories = [...new Set(transactions.flatMap((item) => item.category ?? []))]
   const isIgnored = movement.linkedTo === IGNORED
+  /** Como se apuntó solo, si se apuntó. */
+  const recorded = transactions.find(({ id }) => id === movement.linkedTo)
 
   const resolutionOf = (choice: string, category: string | null): Resolution => {
     if (choice === 'new') return { kind: 'new', category }
@@ -39,6 +41,7 @@ export function BankMovementDialog({
       title="¿Qué es este movimiento?"
       schema={schema}
       onSave={async ({ choice, category }) => {
+        if (recorded && choice === 'new') return
         await resolveMovement(
           moneyRepository,
           { transactions: [...transactions], subscriptions: [...subscriptions], movements: [...movements] },
@@ -62,7 +65,7 @@ export function BankMovementDialog({
           <SelectField
             label="Es"
             name="choice"
-            value={isIgnored ? 'ignore' : 'new'}
+            value={recorded || isIgnored ? 'ignore' : 'new'}
             options={{
               new: income ? 'Un ingreso' : 'Un gasto',
               ignore: 'Un traspaso entre mis cuentas: no sumarlo',
@@ -76,18 +79,22 @@ export function BankMovementDialog({
             errors={errors}
             wide
           />
-          <TextField
-            label="Categoría (opcional)"
-            name="category"
-            list="bank-categories"
-            errors={errors}
-            wide
-          />
-          <datalist id="bank-categories">
-            {categories.map((category) => (
-              <option key={category} value={category} />
-            ))}
-          </datalist>
+          {!recorded && (
+            <>
+              <TextField
+                label="Categoría (opcional)"
+                name="category"
+                list="bank-categories"
+                errors={errors}
+                wide
+              />
+              <datalist id="bank-categories">
+                {categories.map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
+            </>
+          )}
           <p className="hint wide">
             La próxima vez que llegue uno con el mismo concepto se hará lo mismo, salvo que sea el
             pago de una persona.

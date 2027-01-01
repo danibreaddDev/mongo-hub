@@ -181,6 +181,6 @@ y con qué frecuencia lo voy a usar.
 | 2027-01-01 | El banco se lee con Enable Banking, solo con permiso de consulta | Es gratis para cuentas propias y tiene Cajamar y Revolut; la API de los bancos exige una licencia |
 | 2027-01-01 | La clave y el permiso del banco se guardan cifrados en el equipo, no en `.env` ni en Supabase | Permiten leer la cuenta; los movimientos sí van a Supabase, como los demás |
 | 2027-01-01 | Al dar permiso, la dirección de vuelta se copia a mano | Tiene que ser https, y así no hace falta un certificado propio ni que el código pase por otra web |
-| 2027-01-01 | El banco va dentro de «Ingresos y gastos» y lo claro se apunta solo; lo dudoso sale en la lista sin sumar hasta decir qué es | Que no haya que apuntar nada a mano, sin contar dos veces ni adivinar |
+| 2027-01-01 | El banco va dentro de «Ingresos y gastos» y todo se apunta solo, también traspasos y bizums; si alguno es otra cosa, se cambia al pulsarlo | Que no haya que apuntar nada a mano, ni revisar. Un traspaso a Revolut cuenta como gasto mientras no se marque |
 | 2027-01-01 | Si el importe del banco y el de la app no coinciden, manda el del banco, solo en esa fecha | Es lo que se ha cobrado de verdad |
-| 2027-01-01 | «Ingresos y gastos» es una tabla con una fila por movimiento, también los que no suman | Se ve todo lo del banco en un sitio, con su entidad y el motivo si no cuenta |
+| 2027-01-01 | «Ingresos y gastos» es una lista sencilla con una fila por movimiento, también los que no suman | Se ve todo lo del banco en un sitio, con su entidad y el motivo si no cuenta |
